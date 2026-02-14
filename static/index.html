@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matthew</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #0a0a0f;
+    --bg-surface: #12121a;
+    --bg-card: #1a1a26;
+    --bg-input: #1e1e2e;
+    --border: #2a2a3a;
+    --border-focus: #5b5bd6;
+    --text-primary: #e8e8ed;
+    --text-secondary: #8888a0;
+    --text-muted: #55556a;
+    --accent: #7c7cff;
+    --accent-dim: #5b5bd6;
+    --accent-glow: rgba(124, 124, 255, 0.15);
+    --user-bubble: #1e2a3a;
+    --ai-bubble: #1a1a26;
+    --danger: #e54d4d;
+    --success: #4ade80;
+    --radius: 12px;
+    --transition: 0.2s ease;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* --- Layout --- */
+  .app {
+    display: flex;
+    height: 100dvh;
+    position: relative;
+  }
+
+  /* --- Sidebar --- */
+  .sidebar {
+    width: 260px;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    transition: transform var(--transition);
+  }
+
+  .sidebar-header {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-header h1 {
+    font-size: 1.3rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .sidebar-header .status {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition: background var(--transition);
+  }
+
+  .status-dot.online { background: var(--success); }
+  .status-dot.speaking {
+    background: var(--accent);
+    animation: pulse-dot 1s ease infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.4); }
+  }
+
+  .sidebar-nav {
+    flex: 1;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-align: left;
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-family: inherit;
+    transition: all var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .nav-btn:hover { background: var(--bg-card); color: var(--text-primary); }
+  .nav-btn.active { background: var(--accent-glow); color: var(--accent); }
+
+  .nav-btn svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .sidebar-footer {
+    padding: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .health-info {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.6;
+  }
+
+  /* --- Main Content --- */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* --- Chat View --- */
+  .chat-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+  }
+
+  .messages::-webkit-scrollbar { width: 6px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 3px;
+  }
+
+  .message {
+    max-width: 75%;
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    line-height: 1.6;
+    font-size: 0.925rem;
+    animation: fadeIn 0.25s ease;
+    word-wrap: break-word;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .message.user {
+    align-self: flex-end;
+    background: var(--user-bubble);
+    border: 1px solid #253345;
+    border-bottom-right-radius: 4px;
+  }
+
+  .message.assistant {
+    align-self: flex-start;
+    background: var(--ai-bubble);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+  }
+
+  .message .meta {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .typing-indicator {
+    align-self: flex-start;
+    padding: 14px 20px;
+    background: var(--ai-bubble);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: none;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .typing-indicator.visible { display: flex; }
+
+  .typing-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    animation: bounce 1.4s ease infinite;
+  }
+
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-6px); }
+  }
+
+  /* --- Input Area --- */
+  .input-area {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-surface);
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .input-wrapper {
+    flex: 1;
+    position: relative;
+  }
+
+  #chatInput {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.925rem;
+    resize: none;
+    outline: none;
+    transition: border-color var(--transition);
+    min-height: 44px;
+    max-height: 120px;
+    line-height: 1.4;
+  }
+
+  #chatInput:focus { border-color: var(--border-focus); }
+  #chatInput::placeholder { color: var(--text-muted); }
+
+  .input-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition);
+    flex-shrink: 0;
+  }
+
+  .input-btn:hover {
+    background: var(--accent-glow);
+    border-color: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .input-btn.recording {
+    background: rgba(229, 77, 77, 0.15);
+    border-color: var(--danger);
+    color: var(--danger);
+    animation: pulse-record 1.5s ease infinite;
+  }
+
+  @keyframes pulse-record {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(229, 77, 77, 0.3); }
+    50% { box-shadow: 0 0 0 8px rgba(229, 77, 77, 0); }
+  }
+
+  .input-btn.send {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: white;
+  }
+
+  .input-btn.send:hover { background: var(--accent); }
+
+  .input-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .voice-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .voice-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .voice-toggle input[type="checkbox"] {
+    accent-color: var(--accent);
+  }
+
+  .transcript-preview {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-style: italic;
+    min-height: 1.2em;
+    flex: 1;
+    text-align: right;
+  }
+
+  /* --- Speaking Visualizer --- */
+  .speaking-bar {
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .speaking-bar.active {
+    opacity: 1;
+    animation: shimmer 2s ease infinite;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  /* --- Panel Views (Settings, Memory) --- */
+  .panel-view {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: none;
+  }
+
+  .panel-view.active { display: block; }
+
+  .panel-view h2 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+    letter-spacing: -0.01em;
+  }
+
+  .panel-view h3 {
+    font-size: 0.95rem;
+    font-weight: 500;
+    margin: 20px 0 8px;
+    color: var(--text-secondary);
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  .form-group textarea,
+  .form-group input[type="text"],
+  .form-group input[type="password"] {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text-primary);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    outline: none;
+    transition: border-color var(--transition);
+    line-height: 1.5;
+  }
+
+  .form-group textarea:focus,
+  .form-group input:focus { border-color: var(--border-focus); }
+
+  .form-group textarea { min-height: 300px; resize: vertical; }
+  .form-group .char-count {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-align: right;
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .btn {
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+
+  .btn:hover { background: var(--accent-glow); border-color: var(--accent-dim); }
+  .btn-primary {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: white;
+  }
+  .btn-primary:hover { background: var(--accent); }
+  .btn-danger { border-color: var(--danger); color: var(--danger); }
+  .btn-danger:hover { background: rgba(229, 77, 77, 0.15); }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  /* Memory cards */
+  .memory-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .memory-card .period {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 6px;
+  }
+
+  .memory-card .summary-text {
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  .fact-tag {
+    display: inline-block;
+    background: var(--accent-glow);
+    border: 1px solid var(--accent-dim);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    margin: 3px;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  /* Toast notifications */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    z-index: 1000;
+    animation: slideUp 0.3s ease;
+    max-width: 320px;
+  }
+
+  .toast.error { border-color: var(--danger); }
+  .toast.success { border-color: var(--success); }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Welcome message */
+  .welcome {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+
+  .welcome h2 {
+    font-size: 1.5rem;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    font-weight: 300;
+  }
+
+  .welcome p { font-size: 0.9rem; line-height: 1.6; }
+
+  /* Mobile responsive */
+  @media (max-width: 768px) {
+    .sidebar {
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      z-index: 100;
+      transform: translateX(-100%);
+    }
+    .sidebar.open { transform: translateX(0); }
+
+    .mobile-header {
+      display: flex;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-surface);
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hamburger {
+      background: none;
+      border: none;
+      color: var(--text-primary);
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .hamburger svg { width: 24px; height: 24px; }
+
+    .message { max-width: 88%; }
+  }
+
+  @media (min-width: 769px) {
+    .mobile-header { display: none; }
+  }
+
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 99;
+  }
+
+  .overlay.visible { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <h1>Matthew</h1>
+      <div class="status">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Connecting...</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-btn active" data-view="chat" onclick="switchView('chat')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Chat
+      </button>
+      <button class="nav-btn" data-view="memory" onclick="switchView('memory')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        Memory
+      </button>
+      <button class="nav-btn" data-view="settings" onclick="switchView('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        Settings
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="health-info" id="healthInfo">Checking status...</div>
+    </div>
+  </aside>
+
+  <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+  <!-- Main -->
+  <main class="main">
+    <!-- Mobile header -->
+    <div class="mobile-header">
+      <button class="hamburger" onclick="toggleSidebar()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span style="font-weight: 500;">Matthew</span>
+      <span class="status-dot" id="statusDotMobile" style="margin-left: auto;"></span>
+    </div>
+
+    <div class="speaking-bar" id="speakingBar"></div>
+
+    <!-- Chat View -->
+    <div class="chat-container" id="viewChat">
+      <div class="messages" id="messages">
+        <div class="welcome" id="welcome">
+          <h2>Hey.</h2>
+          <p>Type a message or hit the mic button to talk.<br>I'm here when you're ready.</p>
+        </div>
+      </div>
+
+      <div class="typing-indicator" id="typing">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      </div>
+
+      <div class="input-area">
+        <div class="input-row">
+          <button class="input-btn" id="micBtn" onclick="toggleMic()" title="Hold or click to talk">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <div class="input-wrapper">
+            <textarea id="chatInput" placeholder="Talk to Matthew..." rows="1"
+              onkeydown="handleKeydown(event)" oninput="autoResize(this)"></textarea>
+          </div>
+          <button class="input-btn send" id="sendBtn" onclick="sendMessage()" title="Send">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+        <div class="voice-controls">
+          <label class="voice-toggle">
+            <input type="checkbox" id="voiceToggle" checked>
+            Voice responses
+          </label>
+          <label class="voice-toggle">
+            <input type="checkbox" id="autoplayToggle" checked>
+            Autoplay
+          </label>
+          <div class="transcript-preview" id="transcript"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Memory View -->
+    <div class="panel-view" id="viewMemory">
+      <h2>Memory Browser</h2>
+
+      <h3>Conversation Summaries</h3>
+      <div id="summariesList">
+        <div class="empty-state">No memories yet. Start talking and I'll remember.</div>
+      </div>
+
+      <h3>Known Facts</h3>
+      <div id="factsList">
+        <div class="empty-state">No stored facts yet.</div>
+      </div>
+
+      <h3>Add a Fact</h3>
+      <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+        <input type="text" id="factCategory" placeholder="Category (e.g. medical, preference)" 
+          style="flex: 0 0 160px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text-primary); font-family: inherit; font-size: 0.85rem; outline: none;">
+        <input type="text" id="factText" placeholder="Fact about you..." 
+          style="flex: 1; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text-primary); font-family: inherit; font-size: 0.85rem; outline: none;">
+        <button class="btn btn-primary" onclick="addFact()">Add</button>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" onclick="loadMemory()">Refresh</button>
+        <button class="btn btn-danger" onclick="clearHistory()">Clear Chat History</button>
+      </div>
+    </div>
+
+    <!-- Settings View -->
+    <div class="panel-view" id="viewSettings">
+      <h2>Settings</h2>
+
+      <h3>Matthew's Personality / System Prompt</h3>
+      <div class="form-group">
+        <label>Paste Matthew's full personality framework here:</label>
+        <textarea id="systemPrompt" placeholder="Loading..."></textarea>
+        <div class="char-count"><span id="charCount">0</span> / 12,000 characters</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="savePrompt()">Save Prompt</button>
+        <button class="btn" onclick="loadPrompt()">Reset to Saved</button>
+      </div>
+
+      <h3>Voice Configuration</h3>
+      <div class="form-group">
+        <label>ElevenLabs Voice ID:</label>
+        <input type="text" id="voiceIdDisplay" readonly placeholder="Set via ELEVENLABS_VOICE_ID env variable">
+      </div>
+      <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.6;">
+        Voice configuration is set via environment variables on the server.
+        You'll need <code style="color: var(--accent);">ELEVENLABS_API_KEY</code> and 
+        <code style="color: var(--accent);">ELEVENLABS_VOICE_ID</code>.
+        Browse voices at <a href="https://elevenlabs.io/voice-library" target="_blank" style="color: var(--accent);">elevenlabs.io/voice-library</a>.
+      </p>
+
+      <h3>Connection Status</h3>
+      <div id="settingsHealth" class="health-info" style="padding: 12px; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border);"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ===========================================================================
+// State
+// ===========================================================================
+let isRecording = false;
+let recognition = null;
+let currentAudio = null;
+let isSending = false;
+
+// ===========================================================================
+// Navigation
+// ===========================================================================
+function switchView(view) {
+  // Update nav buttons
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === view);
+  });
+
+  // Show/hide views
+  document.getElementById('viewChat').style.display = view === 'chat' ? 'flex' : 'none';
+  document.querySelectorAll('.panel-view').forEach(p => p.classList.remove('active'));
+
+  if (view === 'memory') {
+    document.getElementById('viewMemory').classList.add('active');
+    loadMemory();
+  } else if (view === 'settings') {
+    document.getElementById('viewSettings').classList.add('active');
+    loadPrompt();
+    loadHealth();
+  }
+
+  closeSidebar();
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('visible');
+}
+
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('visible');
+}
+
+// ===========================================================================
+// Chat
+// ===========================================================================
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text || isSending) return;
+
+  isSending = true;
+  input.value = '';
+  autoResize(input);
+
+  // Hide welcome
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.style.display = 'none';
+
+  // Add user message
+  addMessageBubble('user', text);
+
+  // Show typing indicator
+  const typing = document.getElementById('typing');
+  typing.classList.add('visible');
+
+  const voiceEnabled = document.getElementById('voiceToggle').checked;
+  const autoplay = document.getElementById('autoplayToggle').checked;
+
+  try {
+    const resp = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text, voice_enabled: voiceEnabled }),
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({ detail: 'Unknown error' }));
+      throw new Error(err.detail || `HTTP ${resp.status}`);
+    }
+
+    const data = await resp.json();
+
+    typing.classList.remove('visible');
+    addMessageBubble('assistant', data.response);
+
+    // Play audio if available
+    if (data.audio_base64 && autoplay) {
+      playAudio(data.audio_base64);
+    }
+  } catch (err) {
+    typing.classList.remove('visible');
+    showToast(`Error: ${err.message}`, 'error');
+    console.error('Chat error:', err);
+  } finally {
+    isSending = false;
+  }
+}
+
+function addMessageBubble(role, text) {
+  const messages = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `message ${role}`;
+
+  // Basic markdown-ish formatting
+  let html = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  div.innerHTML = `${html}<div class="meta">${role === 'user' ? 'You' : 'Matthew'} · ${time}</div>`;
+
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function handleKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// ===========================================================================
+// Voice Input (Browser Speech Recognition - input only)
+// ===========================================================================
+function initSpeechRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    console.warn('Speech Recognition not supported in this browser');
+    document.getElementById('micBtn').title = 'Speech not supported in this browser';
+    return;
+  }
+
+  recognition = new SR();
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+
+  recognition.onresult = (event) => {
+    let interim = '';
+    let final = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const t = event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        final += t;
+      } else {
+        interim += t;
+      }
+    }
+
+    document.getElementById('transcript').textContent = interim || final;
+
+    if (final) {
+      document.getElementById('chatInput').value = final;
+      stopRecording();
+      sendMessage();
+    }
+  };
+
+  recognition.onerror = (event) => {
+    console.error('Speech error:', event.error);
+    if (event.error !== 'no-speech') {
+      stopRecording();
+      if (event.error === 'not-allowed') {
+        showToast('Microphone access denied. Check browser permissions.', 'error');
+      }
+    }
+  };
+
+  recognition.onend = () => {
+    if (isRecording) {
+      // Restart if still in recording mode (handles Chrome's auto-stop)
+      try { recognition.start(); } catch(e) {}
+    }
+  };
+}
+
+function toggleMic() {
+  if (isRecording) {
+    stopRecording();
+  } else {
+    startRecording();
+  }
+}
+
+function startRecording() {
+  if (!recognition) initSpeechRecognition();
+  if (!recognition) {
+    showToast('Speech recognition not available. Try Chrome.', 'error');
+    return;
+  }
+
+  // Stop any playing audio so the mic can hear clearly
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio = null;
+    setSpeaking(false);
+  }
+
+  isRecording = true;
+  document.getElementById('micBtn').classList.add('recording');
+  document.getElementById('transcript').textContent = 'Listening...';
+
+  try {
+    recognition.start();
+  } catch (e) {
+    // Already started
+  }
+}
+
+function stopRecording() {
+  isRecording = false;
+  document.getElementById('micBtn').classList.remove('recording');
+  document.getElementById('transcript').textContent = '';
+
+  if (recognition) {
+    try { recognition.stop(); } catch(e) {}
+  }
+}
+
+// ===========================================================================
+// Audio Playback (ElevenLabs)
+// ===========================================================================
+function playAudio(base64) {
+  // Stop any currently playing audio
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio = null;
+  }
+
+  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+  const blob = new Blob([bytes], { type: 'audio/mpeg' });
+  const url = URL.createObjectURL(blob);
+
+  currentAudio = new Audio(url);
+  setSpeaking(true);
+
+  currentAudio.onended = () => {
+    setSpeaking(false);
+    URL.revokeObjectURL(url);
+    currentAudio = null;
+  };
+
+  currentAudio.onerror = () => {
+    setSpeaking(false);
+    URL.revokeObjectURL(url);
+    currentAudio = null;
+    console.error('Audio playback error');
+  };
+
+  currentAudio.play().catch(err => {
+    console.error('Autoplay blocked:', err);
+    setSpeaking(false);
+    showToast('Click anywhere on the page first to enable audio autoplay.', 'error');
+  });
+}
+
+function setSpeaking(active) {
+  const bar = document.getElementById('speakingBar');
+  const dot = document.getElementById('statusDot');
+  const dotM = document.getElementById('statusDotMobile');
+
+  bar.classList.toggle('active', active);
+  if (active) {
+    dot.classList.add('speaking');
+    dotM?.classList.add('speaking');
+  } else {
+    dot.classList.remove('speaking');
+    dotM?.classList.remove('speaking');
+  }
+}
+
+// ===========================================================================
+// Memory
+// ===========================================================================
+async function loadMemory() {
+  try {
+    // Load summaries
+    const sResp = await fetch('/api/memory/summaries');
+    const summaries = await sResp.json();
+
+    const sList = document.getElementById('summariesList');
+    if (summaries.length === 0) {
+      sList.innerHTML = '<div class="empty-state">No memories yet. Keep talking — I\'ll start remembering.</div>';
+    } else {
+      sList.innerHTML = summaries.map(s => `
+        <div class="memory-card">
+          <div class="period">${s.period_start?.slice(0,10) || '?'} → ${s.period_end?.slice(0,10) || '?'}</div>
+          <div class="summary-text">${escapeHtml(s.summary)}</div>
+        </div>
+      `).join('');
+    }
+
+    // Load facts
+    const fResp = await fetch('/api/memory/facts');
+    const facts = await fResp.json();
+
+    const fList = document.getElementById('factsList');
+    if (facts.length === 0) {
+      fList.innerHTML = '<div class="empty-state">No stored facts. Add some below or I\'ll learn them over time.</div>';
+    } else {
+      fList.innerHTML = facts.map(f =>
+        `<span class="fact-tag" title="${escapeHtml(f.fact)}">[${escapeHtml(f.category)}] ${escapeHtml(f.fact)}</span>`
+      ).join('');
+    }
+  } catch (err) {
+    console.error('Memory load error:', err);
+  }
+}
+
+async function addFact() {
+  const cat = document.getElementById('factCategory').value.trim();
+  const fact = document.getElementById('factText').value.trim();
+  if (!cat || !fact) return;
+
+  try {
+    await fetch('/api/memory/facts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ category: cat, fact: fact }),
+    });
+    document.getElementById('factCategory').value = '';
+    document.getElementById('factText').value = '';
+    showToast('Fact saved', 'success');
+    loadMemory();
+  } catch (err) {
+    showToast('Failed to save fact', 'error');
+  }
+}
+
+async function clearHistory() {
+  if (!confirm('Clear all chat messages? Memory summaries and facts will be kept.')) return;
+  try {
+    await fetch('/api/memory/messages', { method: 'DELETE' });
+    document.getElementById('messages').innerHTML = `
+      <div class="welcome" id="welcome">
+        <h2>Fresh start.</h2>
+        <p>Chat history cleared. Memories and facts are preserved.</p>
+      </div>`;
+    showToast('Chat history cleared', 'success');
+  } catch (err) {
+    showToast('Failed to clear history', 'error');
+  }
+}
+
+// ===========================================================================
+// Settings
+// ===========================================================================
+async function loadPrompt() {
+  try {
+    const resp = await fetch('/api/settings/prompt');
+    const data = await resp.json();
+    const ta = document.getElementById('systemPrompt');
+    ta.value = data.prompt;
+    updateCharCount();
+  } catch (err) {
+    console.error('Prompt load error:', err);
+  }
+}
+
+async function savePrompt() {
+  const prompt = document.getElementById('systemPrompt').value;
+  try {
+    const resp = await fetch('/api/settings/prompt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt }),
+    });
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.detail);
+    }
+    showToast('Personality saved', 'success');
+  } catch (err) {
+    showToast(`Error: ${err.message}`, 'error');
+  }
+}
+
+function updateCharCount() {
+  const count = document.getElementById('systemPrompt').value.length;
+  document.getElementById('charCount').textContent = count.toLocaleString();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('systemPrompt')?.addEventListener('input', updateCharCount);
+});
+
+// ===========================================================================
+// Health Check
+// ===========================================================================
+async function loadHealth() {
+  try {
+    const resp = await fetch('/api/health');
+    const data = await resp.json();
+
+    const dot = document.getElementById('statusDot');
+    const dotM = document.getElementById('statusDotMobile');
+    const text = document.getElementById('statusText');
+
+    if (data.claude_configured) {
+      dot.classList.add('online');
+      dotM?.classList.add('online');
+      text.textContent = 'Online';
+    } else {
+      text.textContent = 'Claude API key missing';
+    }
+
+    const info = `Claude: ${data.claude_configured ? '✓' : '✗'} (${data.model})\nVoice: ${data.elevenlabs_configured ? '✓' : '✗'}`;
+    document.getElementById('healthInfo').textContent = info;
+    document.getElementById('settingsHealth').textContent = info;
+
+    // Voice ID display
+    const vid = document.getElementById('voiceIdDisplay');
+    if (vid) {
+      const vResp = await fetch('/api/settings/voice');
+      const vData = await vResp.json();
+      vid.value = vData.voice_id || 'Not configured';
+    }
+  } catch (err) {
+    document.getElementById('statusText').textContent = 'Connection error';
+    document.getElementById('healthInfo').textContent = 'Cannot reach server';
+  }
+}
+
+// ===========================================================================
+// Load existing chat history on page load
+// ===========================================================================
+async function loadChatHistory() {
+  try {
+    const resp = await fetch('/api/memory/messages?limit=50');
+    const messages = await resp.json();
+
+    if (messages.length > 0) {
+      document.getElementById('welcome').style.display = 'none';
+      messages.forEach(m => {
+        addMessageBubble(m.role, m.content);
+      });
+    }
+  } catch (err) {
+    console.error('History load error:', err);
+  }
+}
+
+// ===========================================================================
+// Utilities
+// ===========================================================================
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function showToast(message, type = '') {
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+// ===========================================================================
+// Init
+// ===========================================================================
+loadHealth();
+loadChatHistory();
+initSpeechRecognition();
+</script>
+</body>
+</html>
