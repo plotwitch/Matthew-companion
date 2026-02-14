@@ -27,9 +27,8 @@ pip install -r requirements.txt
 ## Configuration
 
 The tool is configured to work with a companion data directory at:
-```
-C:\Companions\matthew-companion\matthew-companion
-```
+- Windows: `C:\Companions\matthew-companion\matthew-companion`
+- Unix/Linux/Mac: `~/Companions/matthew-companion/matthew-companion`
 
 You can override this default location using the `--companion-dir` option.
 

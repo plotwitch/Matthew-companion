@@ -10,6 +10,7 @@ import argparse
 import json
 import sys
 import os
+import platform
 from pathlib import Path
 from typing import Dict, List, Any
 
@@ -20,8 +21,13 @@ except ImportError:
     sys.exit(1)
 
 
-# Default companion directory (can be overridden by config or command line)
-DEFAULT_COMPANION_DIR = r"C:\Companions\matthew-companion\matthew-companion"
+# Default companion directory (platform-aware)
+# On Windows: C:\Companions\matthew-companion\matthew-companion
+# On Unix-like: ~/Companions/matthew-companion/matthew-companion
+if platform.system() == 'Windows':
+    DEFAULT_COMPANION_DIR = r"C:\Companions\matthew-companion\matthew-companion"
+else:
+    DEFAULT_COMPANION_DIR = str(Path.home() / "Companions" / "matthew-companion" / "matthew-companion")
 
 
 class DataImporter:
