@@ -8,7 +8,7 @@ A simple data import tool that supports importing data from CSV and JSON files.
 - Import data from JSON files
 - View data summaries
 - Export data between formats (CSV ↔ JSON)
-- Support for companion data directory (configurable Windows path)
+- Platform-aware companion data directory (configurable for Windows and Unix-like systems)
 - List available data files in companion directory
 
 ## Installation

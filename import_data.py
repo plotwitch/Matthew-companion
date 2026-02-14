@@ -22,6 +22,8 @@ except ImportError:
 
 
 # Default companion directory (platform-aware)
+# Note: The path structure 'matthew-companion/matthew-companion' follows the 
+# companion directory structure specified in the requirements.
 # On Windows: C:\Companions\matthew-companion\matthew-companion
 # On Unix-like: ~/Companions/matthew-companion/matthew-companion
 if platform.system() == 'Windows':
@@ -106,8 +108,15 @@ class DataImporter:
             print("No data to export.")
             return
         
-        self.data.to_json(output_path, orient='records', indent=2)
-        print(f"Data exported to {output_path}")
+        try:
+            self.data.to_json(output_path, orient='records', indent=2)
+            print(f"Data exported to {output_path}")
+        except PermissionError:
+            print(f"Error: Permission denied writing to {output_path}")
+            sys.exit(1)
+        except Exception as e:
+            print(f"Error exporting to JSON: {e}")
+            sys.exit(1)
     
     def export_to_csv(self, output_path: str):
         """Export the imported data to CSV format."""
@@ -115,8 +124,15 @@ class DataImporter:
             print("No data to export.")
             return
         
-        self.data.to_csv(output_path, index=False)
-        print(f"Data exported to {output_path}")
+        try:
+            self.data.to_csv(output_path, index=False)
+            print(f"Data exported to {output_path}")
+        except PermissionError:
+            print(f"Error: Permission denied writing to {output_path}")
+            sys.exit(1)
+        except Exception as e:
+            print(f"Error exporting to CSV: {e}")
+            sys.exit(1)
 
 
 def list_companion_files(directory: str = None) -> List[str]:
