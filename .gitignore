@@ -42,3 +42,7 @@ Thumbs.db
 # Data files (except examples)
 data/
 !examples/
+
+# Environment and Database
+.env
+*.db
