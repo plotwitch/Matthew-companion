@@ -11,7 +11,10 @@ from unittest.mock import Mock, AsyncMock, patch
 import pytest
 
 # Set test database path before importing main
-test_db = tempfile.mktemp(suffix=".db")
+# Use NamedTemporaryFile for secure temporary file creation
+test_db_file = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+test_db = test_db_file.name
+test_db_file.close()
 os.environ["DB_PATH"] = test_db
 
 from main import (
