@@ -1,17 +1,24 @@
 # Matthew-companion
 
-A simple data import tool that supports importing data from CSV and JSON files.
+A thoughtful AI companion powered by Claude AI with voice capabilities and persistent memory.
 
-## Features
+## 🎯 Overview
 
-- Import data from CSV files
-- Import data from JSON files
-- View data summaries
-- Export data between formats (CSV ↔ JSON)
-- Platform-aware companion data directory (configurable for Windows and Unix-like systems)
-- List available data files in companion directory
+Matthew Companion is a FastAPI-based AI chat application featuring:
+- 💬 Natural conversations with Claude AI
+- 🎤 Text-to-speech using ElevenLabs
+- 🧠 Persistent memory (conversation history, facts, summaries)
+- 🎨 Beautiful dark-themed web interface
+- 🔒 Secure and private (self-hosted)
 
-## Installation
+## 🚀 Quick Start
+
+### Prerequisites
+- Python 3.12+
+- Anthropic API key (for Claude)
+- ElevenLabs API key (optional, for voice)
+
+### Installation
 
 1. Clone the repository:
 ```bash
@@ -24,78 +31,115 @@ cd Matthew-companion
 pip install -r requirements.txt
 ```
 
-## Configuration
-
-The tool is configured to work with a companion data directory at:
-- Windows: `C:\Companions\matthew-companion\matthew-companion`
-- Unix/Linux/Mac: `~/Companions/matthew-companion/matthew-companion`
-
-You can override this default location using the `--companion-dir` option.
-
-## Usage
-
-### List Available Files
-
-List data files in the companion directory:
+3. Configure environment:
 ```bash
-python import_data.py --list-files
+cp .env.example .env
+# Edit .env and add your API keys
 ```
 
-List files in a custom directory:
+4. Run the application:
 ```bash
-python import_data.py --list-files --companion-dir "C:\MyData"
+uvicorn main:app --reload --port 8000
 ```
 
-### Basic Import
+5. Open http://localhost:8000 in your browser
 
-Import a CSV file:
+## 📖 Documentation
+
+- **[Deployment Guide](DEPLOYMENT.md)** - Detailed deployment instructions for various platforms
+- **[API Documentation](DEPLOYMENT.md#api-endpoints)** - Complete API reference
+- **[Testing Guide](DEPLOYMENT.md#running-tests)** - How to run tests
+
+## ✨ Recent Fixes
+
+### v1.1.0 - Duplicate Message Bug Fix
+- ✅ Fixed critical bug where messages were sent to Claude twice
+- ✅ Added atomic transaction for message saving
+- ✅ Improved conversation history integrity
+- ✅ Added comprehensive test suite
+- ✅ Modernized FastAPI with lifespan events
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed information about the fixes.
+
+## 🎨 Features
+
+### Chat Interface
+- Real-time conversation with Claude AI
+- Message history persistence
+- Voice synthesis (optional)
+- Clean, modern UI
+
+### Memory System
+- Conversation summaries
+- Fact storage (remembers important details)
+- Context-aware responses
+- Memory management tools
+
+### API Endpoints
+- Chat endpoint with proper message ordering
+- Memory management (messages, facts, summaries)
+- Settings management
+- Health monitoring
+
+## 🧪 Testing
+
 ```bash
-python import_data.py examples/sample_data.csv
+# Install test dependencies
+pip install pytest pytest-asyncio
+
+# Run all tests
+pytest test_main.py -v
+
+# Run specific test
+pytest test_main.py::test_chat_endpoint_message_order -v
 ```
 
-Import a JSON file:
+## 🐳 Deployment
+
+### Railway (Recommended)
+1. Connect your GitHub repository to Railway
+2. Set environment variables
+3. Deploy automatically
+
+### Docker
 ```bash
-python import_data.py examples/sample_data.json
+docker build -t matthew-companion .
+docker run -p 8000:8000 \
+  -e ANTHROPIC_API_KEY=your_key \
+  matthew-companion
 ```
 
-Import a file from the companion directory (by filename):
-```bash
-python import_data.py mydata.csv --companion-dir "C:\Companions\matthew-companion\matthew-companion"
-```
+### Heroku
+The included `Procfile` enables easy Heroku deployment.
 
-### View Data Summary
+See [DEPLOYMENT.md](DEPLOYMENT.md) for complete deployment instructions.
 
-Display a summary of the imported data:
-```bash
-python import_data.py examples/sample_data.csv --summary
-```
+## 🔒 Security
 
-### Export Data
+- ✅ CodeQL security scan passed (0 vulnerabilities)
+- 🔐 API keys stored in environment variables
+- 🗄️ SQLite database for local data storage
+- 🚫 Sensitive files excluded from version control
 
-Convert CSV to JSON:
-```bash
-python import_data.py examples/sample_data.csv --export-json output.json
-```
+## 🤝 Contributing
 
-Convert JSON to CSV:
-```bash
-python import_data.py examples/sample_data.json --export-csv output.csv
-```
+Contributions are welcome! Please:
+1. Fork the repository
+2. Create a feature branch
+3. Add tests for new functionality
+4. Ensure all tests pass
+5. Submit a pull request
 
-### Specify Format Explicitly
+## 📝 License
 
-If the file extension doesn't match the content, specify the format:
-```bash
-python import_data.py mydata.txt --format csv
-```
+This project is provided as-is for personal use.
 
-## Examples
+## 🙏 Acknowledgments
 
-The `examples/` directory contains sample data files you can use to test the import functionality:
-- `sample_data.csv` - Sample CSV file
-- `sample_data.json` - Sample JSON file
+- Built with [FastAPI](https://fastapi.tiangolo.com/)
+- Powered by [Claude AI](https://www.anthropic.com/)
+- Voice by [ElevenLabs](https://elevenlabs.io/)
 
-## Requirements
+## 📧 Support
 
-- Python 3.6+
-- pandas >= 2.0.0
+For issues, questions, or deployment help, see [DEPLOYMENT.md](DEPLOYMENT.md#troubleshooting).
