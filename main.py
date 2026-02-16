@@ -140,6 +140,23 @@ def save_message(role: str, content: str) -> int:
         conn.commit()
         return cursor.lastrowid
 
+def save_message_pair(user_message: str, assistant_message: str) -> int:
+    """Save a user-assistant message pair atomically in a transaction."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        # Start transaction (implicit with sqlite3)
+        cursor.execute(
+            "INSERT INTO messages (role, content) VALUES (?, ?)",
+            ("user", user_message)
+        )
+        cursor.execute(
+            "INSERT INTO messages (role, content) VALUES (?, ?)",
+            ("assistant", assistant_message)
+        )
+        assistant_id = cursor.lastrowid
+        conn.commit()
+        return assistant_id
+
 def get_recent_messages(limit: int = 10) -> List[dict]:
     """Get recent messages from database."""
     with get_db() as conn:
@@ -366,9 +383,14 @@ async def chat(req: ChatRequest):
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"Claude API error: {str(e)}")
     
-    # NOW save both messages to DB
-    save_message("user", req.message)
-    msg_id = save_message("assistant", response_text)
+    # NOW save both messages to DB atomically
+    try:
+        msg_id = save_message_pair(req.message, response_text)
+    except Exception as e:
+        # If saving fails, log but don't crash - we still have the response
+        print(f"Error saving messages to DB: {e}")
+        # Return a placeholder message_id
+        msg_id = -1
     
     # Generate voice audio if requested
     audio_b64 = None

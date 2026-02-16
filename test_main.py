@@ -6,36 +6,40 @@ Specifically testing the duplicate message bug fix
 
 import os
 import sqlite3
-import tempfile
 from unittest.mock import Mock, AsyncMock, patch
 import pytest
 
-# Set test database path before importing main
-# Use NamedTemporaryFile for secure temporary file creation
-test_db_file = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
-test_db = test_db_file.name
-test_db_file.close()
-os.environ["DB_PATH"] = test_db
-
-from main import (
-    app, init_db, save_message, get_recent_messages, 
-    build_context_messages, ChatRequest
-)
 
 @pytest.fixture
-def clean_db():
-    """Setup a clean database for each test."""
-    # Remove old test db if exists
-    if os.path.exists(test_db):
-        os.remove(test_db)
+def clean_db(tmp_path):
+    """Setup a clean database for each test using pytest's tmp_path."""
+    test_db = tmp_path / "test.db"
+    
+    # Set test database path
+    original_db = os.environ.get("DB_PATH")
+    os.environ["DB_PATH"] = str(test_db)
+    
+    # Force reimport of main module to use new DB path
+    import sys
+    if 'main' in sys.modules:
+        del sys.modules['main']
+    
+    # Import after setting DB_PATH
+    from main import init_db
     
     # Initialize new database
     init_db()
-    yield test_db
+    yield str(test_db)
     
-    # Cleanup
-    if os.path.exists(test_db):
-        os.remove(test_db)
+    # Restore original DB path
+    if original_db:
+        os.environ["DB_PATH"] = original_db
+    elif "DB_PATH" in os.environ:
+        del os.environ["DB_PATH"]
+    
+    # Clean up main module for next test
+    if 'main' in sys.modules:
+        del sys.modules['main']
 
 
 def test_message_order_in_context_building(clean_db):
@@ -43,6 +47,8 @@ def test_message_order_in_context_building(clean_db):
     Test that build_context_messages() returns messages in chronological order
     and doesn't duplicate messages.
     """
+    from main import save_message, build_context_messages
+    
     # Add some test messages
     save_message("user", "Hello, this is message 1")
     save_message("assistant", "Hi! This is response 1")
@@ -73,6 +79,7 @@ async def test_chat_endpoint_message_order(clean_db):
     Test that the chat endpoint doesn't create duplicate messages.
     This is the core bug fix test.
     """
+    from main import app, get_recent_messages
     from fastapi.testclient import TestClient
     
     # Mock Claude API response
@@ -109,7 +116,7 @@ async def test_no_duplicate_in_claude_request(clean_db):
     Test that when calling get_claude_response, the user message
     is not already in the database (preventing the duplicate bug).
     """
-    from main import get_claude_response
+    from main import get_claude_response, save_message
     
     # Add some existing messages
     save_message("user", "Previous message")
@@ -156,7 +163,7 @@ async def test_no_duplicate_in_claude_request(clean_db):
 
 def test_database_initialization(clean_db):
     """Test that database tables are created correctly."""
-    conn = sqlite3.connect(test_db)
+    conn = sqlite3.connect(clean_db)
     cursor = conn.cursor()
     
     # Check that all required tables exist
