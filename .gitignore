@@ -46,3 +46,7 @@ data/
 # Environment and Database
 .env
 *.db
+
+# Test artifacts
+.pytest_cache/
+__pycache__/

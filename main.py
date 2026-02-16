@@ -9,7 +9,9 @@ import sqlite3
 import base64
 from datetime import datetime, timedelta
 from typing import Optional, List
-from contextlib import contextmanager
+from contextlib import contextmanager, asynccontextmanager
+
+from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI, HTTPException
@@ -28,9 +30,6 @@ ELEVENLABS_VOICE_ID = os.getenv("ELEVENLABS_VOICE_ID", "")
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-3-5-sonnet-20241022")
 DB_PATH = os.getenv("DB_PATH", "matthew_memory.db")
 DEFAULT_SYSTEM_PROMPT = """You are Matthew, a thoughtful and empathetic AI companion. You engage in natural conversations, remember context, and provide helpful, insightful responses."""
-
-# Initialize FastAPI app
-app = FastAPI(title="Matthew Companion")
 
 # Request/Response Models
 class ChatRequest(BaseModel):
@@ -327,12 +326,18 @@ async def maybe_summarize_old_messages():
             # 4. Delete old messages
             pass
 
-# API Endpoints
-
-@app.on_event("startup")
-async def startup_event():
+# Lifespan event handler
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     """Initialize database on startup."""
     init_db()
+    yield
+    # Cleanup code would go here if needed
+
+# API Endpoints
+
+# Initialize FastAPI app with lifespan
+app = FastAPI(title="Matthew Companion", lifespan=lifespan)
 
 @app.get("/")
 async def root():
