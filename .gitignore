@@ -1,0 +1,18 @@
+# Environment
+.env
+venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Database (local only)
+*.db
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
