@@ -1241,6 +1241,9 @@
     fetchMessages(); // show loading
 
     const imageBase64 = screenSharing ? captureFrame() : null;
+    if (screenSharing) {
+      console.log(`[Vision] Screen sharing: ${screenSharing}, frame captured: ${imageBase64 ? imageBase64.length + ' chars' : 'NULL'}`);
+    }
 
     try {
       const data = await api('/api/chat', {

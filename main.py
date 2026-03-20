@@ -401,13 +401,66 @@ async def health():
     from config import GEMINI_API_KEY, FISH_AUDIO_API_KEY, FISH_AUDIO_VOICE_ID
     return {
         "status": "ok",
-        "version": "3.0.0",
+        "version": "3.0.1",
         "llm_configured": bool(OPENROUTER_API_KEY),
         "llm_model": LLM_MODEL,
         "gemini_configured": bool(GEMINI_API_KEY),
+        "gemini_model": GEMINI_MODEL,
         "fish_audio_configured": bool(FISH_AUDIO_API_KEY and FISH_AUDIO_VOICE_ID),
         "mode": get_current_mode(),
     }
+
+
+@app.get("/api/vision-test")
+async def vision_test():
+    """
+    Diagnostic: test Gemini API connectivity with a tiny 1x1 test image.
+    Returns what Gemini sees, or the exact error.
+    """
+    from config import GEMINI_API_KEY, GEMINI_MODEL
+    import base64
+
+    if not GEMINI_API_KEY:
+        return {"error": "GEMINI_API_KEY not set"}
+
+    # 1x1 red pixel JPEG
+    test_img = (
+        "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoH"
+        "BwYIDAoMCwsKCwsKDA0QDAwNEA0KCxAREhETEQ8QEBEUERITEhMSERD/2wBDAQME"
+        "BAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU"
+        "FBQUFBQUFBQUFBT/wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/"
+        "EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAA"
+        "AAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AKwA//9k="
+    )
+
+    url = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+    )
+
+    payload = {
+        "contents": [{
+            "parts": [
+                {"text": "What do you see? Reply in 10 words or less."},
+                {"inline_data": {"mime_type": "image/jpeg", "data": test_img}},
+            ]
+        }],
+        "generationConfig": {"maxOutputTokens": 50, "temperature": 0.1},
+    }
+
+    try:
+        import httpx
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.post(url, json=payload)
+            return {
+                "status_code": resp.status_code,
+                "gemini_model": GEMINI_MODEL,
+                "api_url": url.split("?")[0],
+                "response_body": resp.json(),
+            }
+    except Exception as e:
+        return {"error": str(e), "gemini_model": GEMINI_MODEL}
+
 
 # ---------------------------------------------------------------------------
 # Frontend
