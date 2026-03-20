@@ -233,6 +233,18 @@ def build_system_prompt(
         MODE_BLOCKS.get(mode, MODE_BLOCKS[MODE_RP]),
     ]
 
+    # Vision gets its own top-level block with explicit instruction
+    if vision_context:
+        sections.append(f"""<active_vision>
+IMPORTANT: You are currently seeing Tasha's screen via screen share.
+Below is what you observe. You MUST reference or acknowledge what you
+see in your response — comment on it naturally, ask about it, or react
+to it. Do not ignore the screen content.
+
+WHAT YOU SEE:
+{vision_context}
+</active_vision>""")
+
     # Dynamic injections
     if golden_responses:
         sections.append(build_golden_block(golden_responses))
