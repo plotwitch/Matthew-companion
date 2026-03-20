@@ -3,1221 +3,1630 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Matthew</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<title>Matthew — The Plot Witch Command Center</title>
 <style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
   :root {
-    --bg-deep: #0a0a0f;
-    --bg-surface: #12121a;
-    --bg-card: #1a1a26;
-    --bg-input: #1e1e2e;
-    --border: #2a2a3a;
-    --border-focus: #5b5bd6;
-    --text-primary: #e8e8ed;
-    --text-secondary: #8888a0;
-    --text-muted: #55556a;
-    --accent: #7c7cff;
-    --accent-dim: #5b5bd6;
-    --accent-glow: rgba(124, 124, 255, 0.15);
-    --user-bubble: #1e2a3a;
-    --ai-bubble: #1a1a26;
-    --danger: #e54d4d;
-    --success: #4ade80;
-    --radius: 12px;
-    --transition: 0.2s ease;
+    --obsidian: #0f0f0f;
+    --obsidian-light: #141414;
+    --obsidian-border: #2a2a2a;
+    --silver: #c0c0c0;
+    --silver-dim: #888;
+    --silver-faint: #555;
+    --amethyst: #4b0082;
+    --amethyst-glow: rgba(75, 0, 130, 0.5);
+    --amethyst-dim: rgba(75, 0, 130, 0.2);
+    --red-heart: #ef4444;
+    --green-pulse: #22c55e;
+    --white: #fff;
   }
 
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
   body {
-    font-family: 'DM Sans', -apple-system, sans-serif;
-    background: var(--bg-deep);
-    color: var(--text-primary);
-    height: 100dvh;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--obsidian);
+    color: var(--silver);
+    height: 100vh;
     overflow: hidden;
   }
 
-  /* --- Layout --- */
-  .app {
-    display: flex;
-    height: 100dvh;
-    position: relative;
-  }
+  .app { display: flex; height: 100vh; }
 
-  /* --- Sidebar --- */
+  /* ══════════════════════════════════════
+     SIDEBAR
+     ══════════════════════════════════════ */
   .sidebar {
-    width: 260px;
-    background: var(--bg-surface);
-    border-right: 1px solid var(--border);
+    width: 300px;
+    min-width: 300px;
+    border-right: 1px solid var(--obsidian-border);
+    background: var(--obsidian-light);
     display: flex;
     flex-direction: column;
-    flex-shrink: 0;
-    transition: transform var(--transition);
+    overflow-y: auto;
   }
 
   .sidebar-header {
-    padding: 20px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .sidebar-header h1 {
-    font-size: 1.3rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-  }
-
-  .sidebar-header .status {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    margin-top: 4px;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 0.75rem;
+    padding: 1.25rem 1.25rem 1rem;
+    border-bottom: 1px solid var(--obsidian-border);
   }
 
-  .status-dot {
-    width: 6px;
-    height: 6px;
+  .sidebar-avatar {
+    width: 44px; height: 44px;
     border-radius: 50%;
-    background: var(--text-muted);
-    transition: background var(--transition);
-  }
-
-  .status-dot.online { background: var(--success); }
-  .status-dot.speaking {
-    background: var(--accent);
-    animation: pulse-dot 1s ease infinite;
-  }
-
-  @keyframes pulse-dot {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.6; transform: scale(1.4); }
-  }
-
-  .sidebar-nav {
-    flex: 1;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .nav-btn {
-    background: none;
-    border: none;
-    color: var(--text-secondary);
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-align: left;
-    cursor: pointer;
-    font-size: 0.875rem;
-    font-family: inherit;
-    transition: all var(--transition);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .nav-btn:hover { background: var(--bg-card); color: var(--text-primary); }
-  .nav-btn.active { background: var(--accent-glow); color: var(--accent); }
-
-  .nav-btn svg {
-    width: 18px;
-    height: 18px;
+    background: linear-gradient(135deg, var(--amethyst), var(--silver));
+    display: flex; align-items: center; justify-content: center;
+    color: var(--white);
+    font-size: 1.1rem;
+    box-shadow: 0 0 12px var(--amethyst-glow);
     flex-shrink: 0;
   }
 
-  .sidebar-footer {
-    padding: 12px;
-    border-top: 1px solid var(--border);
+  .sidebar-title { font-size: 0.95rem; font-weight: 700; color: var(--white); letter-spacing: 0.04em; }
+  .sidebar-subtitle { font-size: 0.6rem; color: var(--silver-dim); text-transform: uppercase; letter-spacing: 0.04em; display: flex; align-items: center; gap: 0.4rem; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--silver-faint); flex-shrink: 0; }
+  .status-dot.online { background: var(--green-pulse); animation: pulse 2s infinite; }
+
+  /* Sidebar Navigation */
+  .sidebar-nav {
+    display: flex;
+    border-bottom: 1px solid var(--obsidian-border);
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 0.7rem 0.5rem;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--silver-dim);
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover { color: var(--silver); }
+  .nav-btn.active { color: var(--white); border-bottom-color: var(--amethyst); }
+
+  /* Sidebar section labels */
+  .section-label {
+    display: flex; align-items: center; gap: 0.4rem;
+    font-size: 0.6rem; font-weight: 600;
+    color: var(--silver-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0 1.25rem;
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
   }
 
-  .health-info {
+  /* Tasha's Snapshot */
+  .snapshot-section {
+    flex: 1;
+    padding: 0 1.25rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    overflow-y: auto;
+  }
+
+  .info-card {
+    background: #1a1a1a;
+    border: 1px solid var(--obsidian-border);
+    border-radius: 0.6rem;
+    padding: 0.75rem;
+  }
+
+  .progress-bar { width: 100%; height: 5px; background: #0a0a0a; border-radius: 3px; overflow: hidden; margin: 0.4rem 0; }
+  .progress-fill { height: 100%; width: 25%; background: var(--amethyst); box-shadow: 0 0 8px var(--amethyst); transition: width 0.3s; }
+
+  .time-display { font-size: 1.6rem; font-family: 'Courier New', monospace; color: var(--white); }
+  .time-date { font-size: 0.6rem; color: #666; }
+
+  /* Spoons selector */
+  .spoons-row { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
+  .spoon-btn {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.4rem;
+    border: 1px solid var(--obsidian-border);
+    background: transparent;
+    cursor: pointer;
+    font-size: 0.75rem;
+    transition: all 0.2s;
+  }
+  .spoon-btn:hover { border-color: var(--amethyst); }
+  .spoon-btn.active { background: var(--amethyst-dim); border-color: var(--amethyst); }
+
+  /* Health context textarea */
+  .health-textarea {
+    width: 100%;
+    min-height: 50px;
+    background: #0a0a0a;
+    border: 1px solid var(--obsidian-border);
+    border-radius: 0.4rem;
+    padding: 0.5rem;
     font-size: 0.7rem;
-    color: var(--text-muted);
-    font-family: 'JetBrains Mono', monospace;
+    color: var(--silver);
+    font-family: inherit;
+    resize: vertical;
+  }
+  .health-textarea:focus { outline: none; border-color: var(--amethyst); }
+
+  .save-btn-sm {
+    padding: 0.25rem 0.6rem;
+    font-size: 0.6rem;
+    background: var(--amethyst);
+    color: var(--white);
+    border: none;
+    border-radius: 0.3rem;
+    cursor: pointer;
+    font-weight: 600;
+    margin-top: 0.3rem;
+  }
+  .save-btn-sm:hover { background: #5a189a; }
+
+  /* Sidebar footer */
+  .sidebar-footer {
+    padding: 0.75rem 1.25rem;
+    border-top: 1px solid var(--obsidian-border);
+    background: #1a1a1a;
+    font-size: 0.6rem;
+    color: var(--silver-dim);
+    font-family: 'Courier New', monospace;
     line-height: 1.6;
   }
+  .health-ok { color: var(--green-pulse); }
+  .health-fail { color: var(--red-heart); }
 
-  /* --- Main Content --- */
-  .main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
+  /* ══════════════════════════════════════
+     MAIN PANEL
+     ══════════════════════════════════════ */
+  .main { flex: 1; display: flex; flex-direction: column; position: relative; min-width: 0; }
+
+  .top-bar {
+    height: 52px;
+    border-bottom: 1px solid var(--obsidian-border);
+    background: rgba(20, 20, 20, 0.85);
+    backdrop-filter: blur(12px);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 1.25rem;
+    z-index: 10;
+    flex-shrink: 0;
   }
 
-  /* --- Chat View --- */
-  .chat-container {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+  .controls { display: flex; gap: 0.5rem; align-items: center; }
+
+  .ctrl-btn {
+    display: flex; align-items: center; gap: 0.35rem;
+    font-size: 0.65rem; font-weight: 600;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--obsidian-border);
+    cursor: pointer;
+    transition: all 0.2s;
+    background: #1a1a1a;
+    color: var(--silver-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .ctrl-btn:hover { border-color: var(--amethyst); color: var(--silver); }
+  .ctrl-btn.on {
+    background: var(--amethyst);
+    color: var(--white);
+    border-color: var(--amethyst);
+    box-shadow: 0 0 12px var(--amethyst-glow);
   }
 
+  .mode-indicator {
+    font-size: 0.55rem;
+    color: var(--silver-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  /* ══════════════════════════════════════
+     VIEWS (Chat / Memory / Settings)
+     ══════════════════════════════════════ */
+  .view { display: none; flex-direction: column; flex: 1; min-height: 0; }
+  .view.active { display: flex; }
+
+  /* ── Chat View ── */
   .messages {
     flex: 1;
     overflow-y: auto;
-    padding: 20px;
+    padding: 1.5rem;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 1.25rem;
     scroll-behavior: smooth;
   }
-
-  .messages::-webkit-scrollbar { width: 6px; }
+  .messages::-webkit-scrollbar { width: 5px; }
   .messages::-webkit-scrollbar-track { background: transparent; }
-  .messages::-webkit-scrollbar-thumb {
-    background: var(--border);
-    border-radius: 3px;
-  }
+  .messages::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 3px; }
 
-  .message {
-    max-width: 75%;
-    padding: 12px 16px;
-    border-radius: var(--radius);
+  .msg-row { display: flex; }
+  .msg-row.user { justify-content: flex-end; }
+  .msg-row.assistant { justify-content: flex-start; }
+
+  .msg-bubble {
+    max-width: 78%;
+    padding: 1rem 1.2rem;
+    border-radius: 1rem;
+    font-size: 0.85rem;
     line-height: 1.6;
-    font-size: 0.925rem;
-    animation: fadeIn 0.25s ease;
-    word-wrap: break-word;
-  }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .message.user {
-    align-self: flex-end;
-    background: var(--user-bubble);
-    border: 1px solid #253345;
-    border-bottom-right-radius: 4px;
-  }
-
-  .message.assistant {
-    align-self: flex-start;
-    background: var(--ai-bubble);
-    border: 1px solid var(--border);
-    border-bottom-left-radius: 4px;
-  }
-
-  .message .meta {
-    font-size: 0.7rem;
-    color: var(--text-muted);
-    margin-top: 6px;
-    font-family: 'JetBrains Mono', monospace;
-  }
-
-  .typing-indicator {
-    align-self: flex-start;
-    padding: 14px 20px;
-    background: var(--ai-bubble);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    display: none;
-    gap: 5px;
-    align-items: center;
-  }
-
-  .typing-indicator.visible { display: flex; }
-
-  .typing-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--text-muted);
-    animation: bounce 1.4s ease infinite;
-  }
-
-  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
-  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
-
-  @keyframes bounce {
-    0%, 60%, 100% { transform: translateY(0); }
-    30% { transform: translateY(-6px); }
-  }
-
-  /* --- Input Area --- */
-  .input-area {
-    padding: 16px 20px;
-    border-top: 1px solid var(--border);
-    background: var(--bg-surface);
-  }
-
-  .input-row {
-    display: flex;
-    gap: 10px;
-    align-items: flex-end;
-  }
-
-  .input-wrapper {
-    flex: 1;
+    white-space: pre-wrap;
+    word-break: break-word;
     position: relative;
   }
 
-  #chatInput {
-    width: 100%;
-    background: var(--bg-input);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 12px 16px;
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 0.925rem;
-    resize: none;
-    outline: none;
-    transition: border-color var(--transition);
-    min-height: 44px;
-    max-height: 120px;
-    line-height: 1.4;
+  .msg-row.user .msg-bubble {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    color: var(--white);
+    border-top-right-radius: 0.2rem;
   }
 
-  #chatInput:focus { border-color: var(--border-focus); }
-  #chatInput::placeholder { color: var(--text-muted); }
-
-  .input-btn {
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--bg-card);
-    color: var(--text-secondary);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all var(--transition);
-    flex-shrink: 0;
+  .msg-row.assistant .msg-bubble {
+    background: var(--obsidian-light);
+    border: 1px solid var(--amethyst-dim);
+    color: var(--silver);
+    border-top-left-radius: 0.2rem;
+    box-shadow: 4px 4px 16px rgba(0, 0, 0, 0.4);
   }
 
-  .input-btn:hover {
-    background: var(--accent-glow);
-    border-color: var(--accent-dim);
-    color: var(--accent);
-  }
-
-  .input-btn.recording {
-    background: rgba(229, 77, 77, 0.15);
-    border-color: var(--danger);
-    color: var(--danger);
-    animation: pulse-record 1.5s ease infinite;
-  }
-
-  @keyframes pulse-record {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(229, 77, 77, 0.3); }
-    50% { box-shadow: 0 0 0 8px rgba(229, 77, 77, 0); }
-  }
-
-  .input-btn.send {
-    background: var(--accent-dim);
-    border-color: var(--accent);
-    color: white;
-  }
-
-  .input-btn.send:hover { background: var(--accent); }
-
-  .input-btn svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  .voice-controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 8px;
-  }
-
-  .voice-toggle {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .voice-toggle input[type="checkbox"] {
-    accent-color: var(--accent);
-  }
-
-  .transcript-preview {
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-    font-style: italic;
-    min-height: 1.2em;
-    flex: 1;
-    text-align: right;
-  }
-
-  /* --- Speaking Visualizer --- */
-  .speaking-bar {
-    height: 3px;
-    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  /* Reinforcement Panel (heart/pencil/tag on assistant messages) */
+  .msg-actions {
+    display: flex; align-items: center; gap: 0.4rem;
+    margin-top: 0.6rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--obsidian-border);
     opacity: 0;
-    transition: opacity 0.3s;
+    transition: opacity 0.2s;
+    flex-wrap: wrap;
   }
+  .msg-row:hover .msg-actions,
+  .msg-actions.has-weight { opacity: 1; }
 
-  .speaking-bar.active {
-    opacity: 1;
-    animation: shimmer 2s ease infinite;
-  }
-
-  @keyframes shimmer {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
-  }
-
-  /* --- Panel Views (Settings, Memory) --- */
-  .panel-view {
-    flex: 1;
-    overflow-y: auto;
-    padding: 24px;
-    display: none;
-  }
-
-  .panel-view.active { display: block; }
-
-  .panel-view h2 {
-    font-size: 1.2rem;
-    font-weight: 600;
-    margin-bottom: 16px;
-    letter-spacing: -0.01em;
-  }
-
-  .panel-view h3 {
-    font-size: 0.95rem;
-    font-weight: 500;
-    margin: 20px 0 8px;
-    color: var(--text-secondary);
-  }
-
-  .form-group {
-    margin-bottom: 16px;
-  }
-
-  .form-group label {
-    display: block;
+  .action-btn {
+    padding: 0.25rem 0.35rem;
+    border-radius: 0.35rem;
+    border: none;
+    background: transparent;
+    color: var(--silver-faint);
+    cursor: pointer;
     font-size: 0.8rem;
-    color: var(--text-secondary);
-    margin-bottom: 6px;
-    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .action-btn:hover { background: #252525; color: var(--silver); }
+  .action-btn.liked { color: var(--red-heart); background: rgba(239, 68, 68, 0.1); }
+
+  .tag-select {
+    font-size: 0.55rem;
+    padding: 0.15rem 0.35rem;
+    border-radius: 0.3rem;
+    border: 1px solid var(--obsidian-border);
+    background: #1a1a1a;
+    color: var(--silver-dim);
+    cursor: pointer;
   }
 
-  .form-group textarea,
-  .form-group input[type="text"],
-  .form-group input[type="password"] {
+  .weight-badge {
+    font-size: 0.5rem;
+    color: var(--amethyst);
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    margin-left: auto;
+  }
+
+  /* Edit area */
+  .edit-area {
     width: 100%;
-    background: var(--bg-input);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px 14px;
-    color: var(--text-primary);
-    font-family: 'JetBrains Mono', monospace;
+    background: #0a0a0a;
+    border: 1px solid var(--amethyst);
+    border-radius: 0.5rem;
+    padding: 0.6rem;
     font-size: 0.8rem;
-    outline: none;
-    transition: border-color var(--transition);
+    color: var(--silver);
+    resize: vertical;
+    min-height: 70px;
+    font-family: inherit;
+  }
+  .edit-area:focus { outline: none; box-shadow: 0 0 0 2px var(--amethyst-dim); }
+  .edit-btns { display: flex; justify-content: flex-end; gap: 0.4rem; margin-top: 0.4rem; }
+  .edit-btn {
+    padding: 0.25rem 0.5rem; border-radius: 0.35rem; border: none;
+    font-size: 0.7rem; cursor: pointer; font-weight: 600;
+  }
+  .edit-save { background: var(--amethyst); color: var(--white); }
+  .edit-cancel { background: transparent; color: var(--red-heart); }
+
+  /* Loading dots */
+  .loading-dots { display: flex; gap: 5px; padding: 0.4rem 0; }
+  .loading-dots span {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--amethyst);
+    animation: bounce 1.4s infinite;
+  }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-7px); } }
+
+  /* Screen share preview */
+  .screen-preview {
+    position: absolute;
+    top: 60px; right: 1rem;
+    width: 180px;
+    aspect-ratio: 16/9;
+    border: 2px solid var(--amethyst);
+    border-radius: 0.6rem;
+    overflow: hidden;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+    z-index: 20;
+  }
+  .screen-preview video { width: 100%; height: 100%; object-fit: cover; }
+  .screen-preview .overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.6), transparent);
+    pointer-events: none;
+  }
+  .screen-preview .watch-label {
+    position: absolute; bottom: 4px; left: 6px;
+    font-size: 0.45rem; font-weight: 700; color: var(--white);
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 3px;
+  }
+  .red-dot {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: var(--red-heart);
+    animation: pulse 1s infinite;
+  }
+
+  /* Input Dock */
+  .input-dock { padding: 0 1.5rem 1.25rem; flex-shrink: 0; }
+  .input-wrapper {
+    background: var(--obsidian-light);
+    border: 1px solid var(--obsidian-border);
+    border-radius: 0.9rem;
+    padding: 0.3rem;
+    display: flex; align-items: flex-end; gap: 0.3rem;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+    transition: border-color 0.2s;
+  }
+  .input-wrapper:focus-within { border-color: var(--amethyst-dim); }
+
+  .input-wrapper textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 0.65rem 0.9rem;
+    font-size: 0.85rem;
+    color: var(--white);
+    resize: none;
+    max-height: 10rem;
+    font-family: inherit;
     line-height: 1.5;
   }
+  .input-wrapper textarea:focus { outline: none; }
+  .input-wrapper textarea::placeholder { color: #555; }
 
-  .form-group textarea:focus,
-  .form-group input:focus { border-color: var(--border-focus); }
-
-  .form-group textarea { min-height: 300px; resize: vertical; }
-  .form-group .char-count {
-    font-size: 0.7rem;
-    color: var(--text-muted);
-    text-align: right;
-    margin-top: 4px;
-    font-family: 'JetBrains Mono', monospace;
-  }
-
-  .btn {
-    padding: 8px 18px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--bg-card);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 0.85rem;
+  .input-btn {
+    margin: 0.2rem;
+    padding: 0.6rem;
+    background: transparent;
+    color: var(--silver-dim);
+    border: none;
+    border-radius: 0.6rem;
     cursor: pointer;
-    transition: all var(--transition);
+    transition: all 0.2s;
+    font-size: 1rem;
+    line-height: 1;
+    flex-shrink: 0;
   }
-
-  .btn:hover { background: var(--accent-glow); border-color: var(--accent-dim); }
-  .btn-primary {
-    background: var(--accent-dim);
-    border-color: var(--accent);
-    color: white;
+  .input-btn:hover { background: #252525; color: var(--silver); }
+  .input-btn.recording {
+    background: var(--red-heart);
+    color: var(--white);
+    animation: pulse-record 1.5s infinite;
   }
-  .btn-primary:hover { background: var(--accent); }
-  .btn-danger { border-color: var(--danger); color: var(--danger); }
-  .btn-danger:hover { background: rgba(229, 77, 77, 0.15); }
+  @keyframes pulse-record { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); } 50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); } }
 
-  .btn-row {
+  .send-btn {
+    margin: 0.2rem;
+    padding: 0.6rem 0.7rem;
+    background: var(--amethyst);
+    color: var(--white);
+    border: none;
+    border-radius: 0.6rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 1rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { background: #5a189a; }
+  .send-btn:disabled { opacity: 0.35; background: #222; cursor: not-allowed; }
+
+  /* Speaking bar */
+  .speaking-bar {
+    height: 3px;
+    background: transparent;
+    transition: background 0.3s;
+  }
+  .speaking-bar.active {
+    background: linear-gradient(90deg, var(--amethyst), var(--amethyst-glow), var(--amethyst));
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
+  }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  /* ── Memory View ── */
+  .memory-panel {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
     display: flex;
-    gap: 10px;
-    margin-top: 12px;
+    flex-direction: column;
+    gap: 1.5rem;
   }
 
-  /* Memory cards */
+  .panel-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 0.5rem;
+  }
+
+  .panel-subtitle {
+    font-size: 0.65rem;
+    color: var(--silver-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
   .memory-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 14px;
-    margin-bottom: 10px;
+    background: #1a1a1a;
+    border: 1px solid var(--obsidian-border);
+    border-radius: 0.6rem;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
   }
-
-  .memory-card .period {
-    font-size: 0.7rem;
-    color: var(--text-muted);
-    font-family: 'JetBrains Mono', monospace;
-    margin-bottom: 6px;
-  }
-
-  .memory-card .summary-text {
-    font-size: 0.875rem;
-    line-height: 1.6;
-    color: var(--text-secondary);
-  }
+  .memory-card .period { font-size: 0.55rem; color: var(--amethyst); text-transform: uppercase; font-weight: 600; margin-bottom: 0.3rem; }
+  .memory-card .summary-text { font-size: 0.75rem; line-height: 1.5; color: var(--silver); }
 
   .fact-tag {
     display: inline-block;
-    background: var(--accent-glow);
-    border: 1px solid var(--accent-dim);
-    border-radius: 6px;
-    padding: 4px 10px;
+    padding: 0.25rem 0.6rem;
+    background: var(--amethyst-dim);
+    border-radius: 999px;
+    font-size: 0.65rem;
+    color: var(--silver);
+    margin: 0.2rem;
+  }
+  .fact-tag .category { color: var(--amethyst); font-weight: 600; margin-right: 0.3rem; }
+
+  .add-fact-form {
+    display: flex;
+    gap: 0.4rem;
+    align-items: flex-end;
+  }
+  .add-fact-form input, .add-fact-form select {
+    flex: 1;
+    padding: 0.4rem 0.6rem;
+    background: #0a0a0a;
+    border: 1px solid var(--obsidian-border);
+    border-radius: 0.4rem;
+    color: var(--silver);
+    font-size: 0.7rem;
+    font-family: inherit;
+  }
+  .add-fact-form input:focus, .add-fact-form select:focus { outline: none; border-color: var(--amethyst); }
+
+  /* Golden filter */
+  .golden-filter { display: flex; gap: 0.3rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+  .filter-btn {
+    padding: 0.2rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--obsidian-border);
+    background: transparent;
+    color: var(--silver-dim);
+    font-size: 0.55rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-btn:hover { border-color: var(--amethyst); }
+  .filter-btn.active { background: var(--amethyst); color: var(--white); border-color: var(--amethyst); }
+
+  /* ── Settings View ── */
+  .settings-panel {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .settings-group {
+    background: #1a1a1a;
+    border: 1px solid var(--obsidian-border);
+    border-radius: 0.6rem;
+    padding: 1rem;
+  }
+
+  .settings-group label {
+    display: block;
+    font-size: 0.6rem;
+    color: var(--silver-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+  }
+
+  .prompt-textarea {
+    width: 100%;
+    min-height: 200px;
+    background: #0a0a0a;
+    border: 1px solid var(--obsidian-border);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    font-size: 0.8rem;
+    color: var(--silver);
+    font-family: inherit;
+    resize: vertical;
+    line-height: 1.5;
+  }
+  .prompt-textarea:focus { outline: none; border-color: var(--amethyst); }
+
+  .char-count { font-size: 0.55rem; color: var(--silver-faint); margin-top: 0.3rem; }
+
+  .settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--obsidian-border);
     font-size: 0.75rem;
-    margin: 3px;
-    color: var(--accent);
-    font-family: 'JetBrains Mono', monospace;
   }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-value { color: var(--white); font-family: 'Courier New', monospace; font-size: 0.7rem; }
 
-  .empty-state {
-    text-align: center;
-    padding: 40px;
-    color: var(--text-muted);
-    font-size: 0.9rem;
+  .health-indicator {
+    display: flex; align-items: center; gap: 0.4rem;
   }
+  .health-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+  .health-dot.ok { background: var(--green-pulse); }
+  .health-dot.fail { background: var(--red-heart); }
 
-  /* Toast notifications */
-  .toast {
+  /* ══════════════════════════════════════
+     TOAST NOTIFICATIONS
+     ══════════════════════════════════════ */
+  .toast-container {
     position: fixed;
-    bottom: 20px;
-    right: 20px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px 18px;
-    font-size: 0.85rem;
-    color: var(--text-primary);
+    top: 1rem; right: 1rem;
     z-index: 1000;
-    animation: slideUp 0.3s ease;
-    max-width: 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
   }
-
-  .toast.error { border-color: var(--danger); }
-  .toast.success { border-color: var(--success); }
-
-  @keyframes slideUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
+  .toast {
+    padding: 0.6rem 1rem;
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--white);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    animation: toastIn 0.3s ease;
+    max-width: 300px;
   }
+  .toast.success { background: #166534; border: 1px solid #22c55e; }
+  .toast.error { background: #7f1d1d; border: 1px solid #ef4444; }
+  .toast.info { background: #1e1b4b; border: 1px solid var(--amethyst); }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(1rem); } to { opacity: 1; transform: translateX(0); } }
 
-  /* Welcome message */
-  .welcome {
-    text-align: center;
-    padding: 60px 20px;
-    color: var(--text-muted);
-  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 
-  .welcome h2 {
-    font-size: 1.5rem;
-    color: var(--text-secondary);
-    margin-bottom: 8px;
-    font-weight: 300;
-  }
-
-  .welcome p { font-size: 0.9rem; line-height: 1.6; }
-
-  /* Mobile responsive */
+  /* ══════════════════════════════════════
+     RESPONSIVE
+     ══════════════════════════════════════ */
   @media (max-width: 768px) {
-    .sidebar {
-      position: fixed;
-      left: 0; top: 0; bottom: 0;
-      z-index: 100;
-      transform: translateX(-100%);
-    }
-    .sidebar.open { transform: translateX(0); }
-
-    .mobile-header {
-      display: flex;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg-surface);
-      align-items: center;
-      gap: 12px;
-    }
-
-    .hamburger {
-      background: none;
-      border: none;
-      color: var(--text-primary);
-      cursor: pointer;
-      padding: 4px;
-    }
-
-    .hamburger svg { width: 24px; height: 24px; }
-
-    .message { max-width: 88%; }
+    .sidebar { display: none; }
+    .messages { padding: 1rem; }
+    .input-dock { padding: 0 0.75rem 0.75rem; }
+    .top-bar { padding: 0 0.75rem; }
+    .memory-panel, .settings-panel { padding: 1rem; }
   }
-
-  @media (min-width: 769px) {
-    .mobile-header { display: none; }
-  }
-
-  .overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.5);
-    z-index: 99;
-  }
-
-  .overlay.visible { display: block; }
 </style>
 </head>
 <body>
-<div class="app">
-  <!-- Sidebar -->
-  <aside class="sidebar" id="sidebar">
+<div class="app" id="app">
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <aside class="sidebar">
     <div class="sidebar-header">
-      <h1>Matthew</h1>
-      <div class="status">
-        <span class="status-dot" id="statusDot"></span>
-        <span id="statusText">Connecting...</span>
+      <div class="sidebar-avatar">M</div>
+      <div>
+        <div class="sidebar-title">MATTHEW</div>
+        <div class="sidebar-subtitle"><span class="status-dot" id="status-dot"></span> <span id="status-text">Connecting...</span></div>
       </div>
     </div>
 
+    <!-- Navigation Tabs -->
     <nav class="sidebar-nav">
-      <button class="nav-btn active" data-view="chat" onclick="switchView('chat')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        Chat
-      </button>
-      <button class="nav-btn" data-view="memory" onclick="switchView('memory')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-        Memory
-      </button>
-      <button class="nav-btn" data-view="settings" onclick="switchView('settings')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-        Settings
-      </button>
+      <button class="nav-btn active" data-view="chat" onclick="switchView('chat')">Chat</button>
+      <button class="nav-btn" data-view="memory" onclick="switchView('memory')">Memory</button>
+      <button class="nav-btn" data-view="settings" onclick="switchView('settings')">Settings</button>
     </nav>
 
-    <div class="sidebar-footer">
-      <div class="health-info" id="healthInfo">Checking status...</div>
+    <!-- Tasha's Snapshot -->
+    <div class="snapshot-section">
+      <div>
+        <div class="section-label">Recovery Roadmap</div>
+        <div class="info-card">
+          <div style="display:flex;justify-content:space-between;font-size:0.65rem">
+            <span>Goal: Cognitive Reset</span>
+            <span style="color:var(--amethyst)">3-24 Mo Plan</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="recovery-progress"></div></div>
+          <div style="font-size:0.55rem;color:#666;margin-top:0.2rem">BiPAP Integration: Feb 12, 2026</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Matthew Time-Sync</div>
+        <div class="time-display" id="clock">--:--:--</div>
+        <div class="time-date" id="date-display"></div>
+      </div>
+
+      <div>
+        <div class="section-label">Energy Level</div>
+        <div class="spoons-row">
+          <button class="spoon-btn" data-spoons="full" onclick="setSpoons('full')">🌕 Full</button>
+          <button class="spoon-btn" data-spoons="half" onclick="setSpoons('half')">🌗 Half</button>
+          <button class="spoon-btn" data-spoons="low" onclick="setSpoons('low')">🌑 Low</button>
+          <button class="spoon-btn" data-spoons="crisis" onclick="setSpoons('crisis')">🚨</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Health Context</div>
+        <textarea class="health-textarea" id="health-context" placeholder="Current health notes..."></textarea>
+        <button class="save-btn-sm" onclick="saveHealthContext()">Save</button>
+      </div>
+    </div>
+
+    <!-- Footer: Health Info -->
+    <div class="sidebar-footer" id="health-footer">
+      Loading health status...
     </div>
   </aside>
 
-  <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
-
-  <!-- Main -->
+  <!-- ═══ MAIN PANEL ═══ -->
   <main class="main">
-    <!-- Mobile header -->
-    <div class="mobile-header">
-      <button class="hamburger" onclick="toggleSidebar()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-      <span style="font-weight: 500;">Matthew</span>
-      <span class="status-dot" id="statusDotMobile" style="margin-left: auto;"></span>
-    </div>
+    <header class="top-bar">
+      <div class="controls">
+        <button class="ctrl-btn" id="mode-text-btn" onclick="toggleMode('texting')">📱 Text</button>
+        <button class="ctrl-btn" id="mode-voice-btn" onclick="toggleMode('voice')">📺 Voice</button>
+        <button class="ctrl-btn" id="screen-toggle" onclick="toggleScreen()">🖥 Screen</button>
+      </div>
+      <span class="mode-indicator" id="mode-indicator">RP MODE</span>
+    </header>
 
-    <div class="speaking-bar" id="speakingBar"></div>
+    <div class="speaking-bar" id="speaking-bar"></div>
 
     <!-- Chat View -->
-    <div class="chat-container" id="viewChat">
+    <div class="view active" id="chat-view">
       <div class="messages" id="messages">
-        <div class="welcome" id="welcome">
-          <h2>Hey.</h2>
-          <p>Type a message or hit the mic button to talk.<br>I'm here when you're ready.</p>
+        <div class="msg-row assistant">
+          <div class="msg-bubble">Hey. I'm here. What's on your mind?</div>
         </div>
       </div>
 
-      <div class="typing-indicator" id="typing">
-        <div class="typing-dot"></div>
-        <div class="typing-dot"></div>
-        <div class="typing-dot"></div>
+      <!-- Screen share preview (hidden) -->
+      <div class="screen-preview" id="screen-preview" style="display:none">
+        <video id="screen-video" autoplay muted playsinline></video>
+        <div class="overlay"></div>
+        <div class="watch-label"><div class="red-dot"></div> Matthew is watching</div>
       </div>
 
-      <div class="input-area">
-        <div class="input-row">
-          <button class="input-btn" id="micBtn" onclick="toggleMic()" title="Hold or click to talk">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-          </button>
-          <div class="input-wrapper">
-            <textarea id="chatInput" placeholder="Talk to Matthew..." rows="1"
-              onkeydown="handleKeydown(event)" oninput="autoResize(this)"></textarea>
-          </div>
-          <button class="input-btn send" id="sendBtn" onclick="sendMessage()" title="Send">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-          </button>
-        </div>
-        <div class="voice-controls">
-          <label class="voice-toggle">
-            <input type="checkbox" id="voiceToggle" checked>
-            Voice responses
-          </label>
-          <label class="voice-toggle">
-            <input type="checkbox" id="autoplayToggle" checked>
-            Autoplay
-          </label>
-          <div class="transcript-preview" id="transcript"></div>
+      <div class="input-dock">
+        <div class="input-wrapper">
+          <textarea
+            id="chat-input"
+            rows="1"
+            placeholder="Speak to Matthew..."
+            onkeydown="handleKeyDown(event)"
+            oninput="autoResize(this)"
+          ></textarea>
+          <button class="input-btn" id="mic-btn" onclick="toggleMic()" style="display:none" title="Voice input">🎙</button>
+          <button class="send-btn" id="send-btn" onclick="handleSend()">➤</button>
         </div>
       </div>
     </div>
 
     <!-- Memory View -->
-    <div class="panel-view" id="viewMemory">
-      <h2>Memory Browser</h2>
+    <div class="view" id="memory-view">
+      <div class="memory-panel">
+        <div class="panel-title">Memory Browser</div>
 
-      <h3>Conversation Summaries</h3>
-      <div id="summariesList">
-        <div class="empty-state">No memories yet. Start talking and I'll remember.</div>
-      </div>
+        <!-- Summaries -->
+        <div>
+          <div class="panel-subtitle">Conversation Summaries</div>
+          <div id="summaries-list"><span style="font-size:0.7rem;color:var(--silver-faint)">Loading...</span></div>
+        </div>
 
-      <h3>Known Facts</h3>
-      <div id="factsList">
-        <div class="empty-state">No stored facts yet.</div>
-      </div>
+        <!-- Facts -->
+        <div>
+          <div class="panel-subtitle">Known Facts</div>
+          <div id="facts-list"><span style="font-size:0.7rem;color:var(--silver-faint)">Loading...</span></div>
+          <div style="margin-top:0.75rem">
+            <div class="add-fact-form">
+              <input type="text" id="fact-category" placeholder="Category" style="max-width:120px">
+              <input type="text" id="fact-text" placeholder="New fact...">
+              <button class="save-btn-sm" onclick="addFact()">Add</button>
+            </div>
+          </div>
+        </div>
 
-      <h3>Add a Fact</h3>
-      <div style="display: flex; gap: 8px; margin-bottom: 12px;">
-        <input type="text" id="factCategory" placeholder="Category (e.g. medical, preference)" 
-          style="flex: 0 0 160px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text-primary); font-family: inherit; font-size: 0.85rem; outline: none;">
-        <input type="text" id="factText" placeholder="Fact about you..." 
-          style="flex: 1; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text-primary); font-family: inherit; font-size: 0.85rem; outline: none;">
-        <button class="btn btn-primary" onclick="addFact()">Add</button>
-      </div>
-
-      <div class="btn-row">
-        <button class="btn" onclick="loadMemory()">Refresh</button>
-        <button class="btn btn-danger" onclick="clearHistory()">Clear Chat History</button>
+        <!-- Golden Responses -->
+        <div>
+          <div class="panel-subtitle">Golden Responses (Weighted)</div>
+          <div class="golden-filter" id="golden-filter">
+            <button class="filter-btn active" data-tag="" onclick="filterGolden('')">All</button>
+          </div>
+          <div id="golden-list"><span style="font-size:0.7rem;color:var(--silver-faint)">Loading...</span></div>
+        </div>
       </div>
     </div>
 
     <!-- Settings View -->
-    <div class="panel-view" id="viewSettings">
-      <h2>Settings</h2>
+    <div class="view" id="settings-view">
+      <div class="settings-panel">
+        <div class="panel-title">Settings</div>
 
-      <h3>Matthew's Personality / System Prompt</h3>
-      <div class="form-group">
-        <label>Paste Matthew's full personality framework here:</label>
-        <textarea id="systemPrompt" placeholder="Loading..."></textarea>
-        <div class="char-count"><span id="charCount">0</span> / 12,000 characters</div>
-      </div>
-      <div class="btn-row">
-        <button class="btn btn-primary" onclick="savePrompt()">Save Prompt</button>
-        <button class="btn" onclick="loadPrompt()">Reset to Saved</button>
-      </div>
+        <!-- System Prompt -->
+        <div class="settings-group">
+          <label>System Prompt Override</label>
+          <textarea class="prompt-textarea" id="system-prompt" placeholder="Custom system prompt..." maxlength="12000"></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.4rem">
+            <span class="char-count" id="char-count">0 / 12,000</span>
+            <div style="display:flex;gap:0.4rem">
+              <button class="save-btn-sm" onclick="loadPrompt()" style="background:transparent;color:var(--silver-dim);border:1px solid var(--obsidian-border)">Reset</button>
+              <button class="save-btn-sm" onclick="savePrompt()">Save Prompt</button>
+            </div>
+          </div>
+        </div>
 
-      <h3>Voice Configuration</h3>
-      <div class="form-group">
-        <label>ElevenLabs Voice ID:</label>
-        <input type="text" id="voiceIdDisplay" readonly placeholder="Set via ELEVENLABS_VOICE_ID env variable">
-      </div>
-      <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.6;">
-        Voice configuration is set via environment variables on the server.
-        You'll need <code style="color: var(--accent);">ELEVENLABS_API_KEY</code> and 
-        <code style="color: var(--accent);">ELEVENLABS_VOICE_ID</code>.
-        Browse voices at <a href="https://elevenlabs.io/voice-library" target="_blank" style="color: var(--accent);">elevenlabs.io/voice-library</a>.
-      </p>
+        <!-- Voice Config -->
+        <div class="settings-group">
+          <label>Voice Configuration</label>
+          <div class="settings-row">
+            <span>ElevenLabs Status</span>
+            <span class="health-indicator" id="voice-status"><span class="health-dot fail"></span> <span>Checking...</span></span>
+          </div>
+          <div class="settings-row">
+            <span>TTS Model</span>
+            <span class="settings-value" id="voice-model">--</span>
+          </div>
+        </div>
 
-      <h3>Connection Status</h3>
-      <div id="settingsHealth" class="health-info" style="padding: 12px; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border);"></div>
+        <!-- Connection Status -->
+        <div class="settings-group">
+          <label>Service Status</label>
+          <div class="settings-row">
+            <span>Claude (Persona)</span>
+            <span class="health-indicator" id="health-claude"><span class="health-dot fail"></span> <span>Checking...</span></span>
+          </div>
+          <div class="settings-row">
+            <span>Gemini (Vision)</span>
+            <span class="health-indicator" id="health-gemini"><span class="health-dot fail"></span> <span>Checking...</span></span>
+          </div>
+          <div class="settings-row">
+            <span>ElevenLabs (Voice)</span>
+            <span class="health-indicator" id="health-voice"><span class="health-dot fail"></span> <span>Checking...</span></span>
+          </div>
+          <div class="settings-row">
+            <span>Version</span>
+            <span class="settings-value" id="health-version">--</span>
+          </div>
+          <div class="settings-row">
+            <span>Current Mode</span>
+            <span class="settings-value" id="health-mode">--</span>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="settings-group" style="border-color:rgba(239,68,68,0.2)">
+          <label style="color:var(--red-heart)">Danger Zone</label>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:0.7rem">Clear chat history (keeps memory + facts)</span>
+            <button class="save-btn-sm" style="background:var(--red-heart)" onclick="clearHistory()">Clear</button>
+          </div>
+        </div>
+      </div>
     </div>
   </main>
 </div>
 
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
 <script>
-// ===========================================================================
-// State
-// ===========================================================================
-let isRecording = false;
-let recognition = null;
-let currentAudio = null;
-let isSending = false;
+(function() {
+  'use strict';
 
-// ===========================================================================
-// Navigation
-// ===========================================================================
-function switchView(view) {
-  // Update nav buttons
-  document.querySelectorAll('.nav-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.view === view);
-  });
+  // ═══════════════════════════════════════
+  // STATE
+  // ═══════════════════════════════════════
+  let currentMode = 'rp';
+  let voiceEnabled = false;
+  let screenSharing = false;
+  let isLoading = false;
+  let editingId = null;
+  let stream = null;
+  let isRecording = false;
+  let recognition = null;
+  let currentAudio = null;
+  let goldenTags = [];
 
-  // Show/hide views
-  document.getElementById('viewChat').style.display = view === 'chat' ? 'flex' : 'none';
-  document.querySelectorAll('.panel-view').forEach(p => p.classList.remove('active'));
-
-  if (view === 'memory') {
-    document.getElementById('viewMemory').classList.add('active');
-    loadMemory();
-  } else if (view === 'settings') {
-    document.getElementById('viewSettings').classList.add('active');
-    loadPrompt();
-    loadHealth();
-  }
-
-  closeSidebar();
-}
-
-function toggleSidebar() {
-  document.getElementById('sidebar').classList.toggle('open');
-  document.getElementById('overlay').classList.toggle('visible');
-}
-
-function closeSidebar() {
-  document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('overlay').classList.remove('visible');
-}
-
-// ===========================================================================
-// Chat
-// ===========================================================================
-async function sendMessage() {
-  const input = document.getElementById('chatInput');
-  const text = input.value.trim();
-  if (!text || isSending) return;
-
-  isSending = true;
-  input.value = '';
-  autoResize(input);
-
-  // Hide welcome
-  const welcome = document.getElementById('welcome');
-  if (welcome) welcome.style.display = 'none';
-
-  // Add user message
-  addMessageBubble('user', text);
-
-  // Show typing indicator
-  const typing = document.getElementById('typing');
-  typing.classList.add('visible');
-
-  const voiceEnabled = document.getElementById('voiceToggle').checked;
-  const autoplay = document.getElementById('autoplayToggle').checked;
-
-  try {
-    const resp = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: text, voice_enabled: voiceEnabled }),
-    });
-
-    if (!resp.ok) {
-      const err = await resp.json().catch(() => ({ detail: 'Unknown error' }));
-      throw new Error(err.detail || `HTTP ${resp.status}`);
-    }
-
-    const data = await resp.json();
-
-    typing.classList.remove('visible');
-    addMessageBubble('assistant', data.response);
-
-    // Play audio if available
-    if (data.audio_base64 && autoplay) {
-      playAudio(data.audio_base64);
-    }
-  } catch (err) {
-    typing.classList.remove('visible');
-    showToast(`Error: ${err.message}`, 'error');
-    console.error('Chat error:', err);
-  } finally {
-    isSending = false;
-  }
-}
-
-function addMessageBubble(role, text) {
-  const messages = document.getElementById('messages');
-  const div = document.createElement('div');
-  div.className = `message ${role}`;
-
-  // Basic markdown-ish formatting
-  let html = text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em>$1</em>')
-    .replace(/\n/g, '<br>');
-
-  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  div.innerHTML = `${html}<div class="meta">${role === 'user' ? 'You' : 'Matthew'} · ${time}</div>`;
-
-  messages.appendChild(div);
-  messages.scrollTop = messages.scrollHeight;
-}
-
-function handleKeydown(e) {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    sendMessage();
-  }
-}
-
-function autoResize(el) {
-  el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
-}
-
-// ===========================================================================
-// Voice Input (Browser Speech Recognition - input only)
-// ===========================================================================
-function initSpeechRecognition() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    console.warn('Speech Recognition not supported in this browser');
-    document.getElementById('micBtn').title = 'Speech not supported in this browser';
-    return;
-  }
-
-  recognition = new SR();
-  recognition.continuous = false;
-  recognition.interimResults = true;
-  recognition.lang = 'en-US';
-
-  recognition.onresult = (event) => {
-    let interim = '';
-    let final = '';
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const t = event.results[i][0].transcript;
-      if (event.results[i].isFinal) {
-        final += t;
-      } else {
-        interim += t;
-      }
-    }
-
-    document.getElementById('transcript').textContent = interim || final;
-
-    if (final) {
-      document.getElementById('chatInput').value = final;
-      stopRecording();
-      sendMessage();
-    }
-  };
-
-  recognition.onerror = (event) => {
-    console.error('Speech error:', event.error);
-    if (event.error !== 'no-speech') {
-      stopRecording();
-      if (event.error === 'not-allowed') {
-        showToast('Microphone access denied. Check browser permissions.', 'error');
-      }
-    }
-  };
-
-  recognition.onend = () => {
-    if (isRecording) {
-      // Restart if still in recording mode (handles Chrome's auto-stop)
-      try { recognition.start(); } catch(e) {}
-    }
-  };
-}
-
-function toggleMic() {
-  if (isRecording) {
-    stopRecording();
-  } else {
-    startRecording();
-  }
-}
-
-function startRecording() {
-  if (!recognition) initSpeechRecognition();
-  if (!recognition) {
-    showToast('Speech recognition not available. Try Chrome.', 'error');
-    return;
-  }
-
-  // Stop any playing audio so the mic can hear clearly
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio = null;
-    setSpeaking(false);
-  }
-
-  isRecording = true;
-  document.getElementById('micBtn').classList.add('recording');
-  document.getElementById('transcript').textContent = 'Listening...';
-
-  try {
-    recognition.start();
-  } catch (e) {
-    // Already started
-  }
-}
-
-function stopRecording() {
-  isRecording = false;
-  document.getElementById('micBtn').classList.remove('recording');
-  document.getElementById('transcript').textContent = '';
-
-  if (recognition) {
-    try { recognition.stop(); } catch(e) {}
-  }
-}
-
-// ===========================================================================
-// Audio Playback (ElevenLabs)
-// ===========================================================================
-function playAudio(base64) {
-  // Stop any currently playing audio
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio = null;
-  }
-
-  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-  const blob = new Blob([bytes], { type: 'audio/mpeg' });
-  const url = URL.createObjectURL(blob);
-
-  currentAudio = new Audio(url);
-  setSpeaking(true);
-
-  currentAudio.onended = () => {
-    setSpeaking(false);
-    URL.revokeObjectURL(url);
-    currentAudio = null;
-  };
-
-  currentAudio.onerror = () => {
-    setSpeaking(false);
-    URL.revokeObjectURL(url);
-    currentAudio = null;
-    console.error('Audio playback error');
-  };
-
-  currentAudio.play().catch(err => {
-    console.error('Autoplay blocked:', err);
-    setSpeaking(false);
-    showToast('Click anywhere on the page first to enable audio autoplay.', 'error');
-  });
-}
-
-function setSpeaking(active) {
-  const bar = document.getElementById('speakingBar');
-  const dot = document.getElementById('statusDot');
-  const dotM = document.getElementById('statusDotMobile');
-
-  bar.classList.toggle('active', active);
-  if (active) {
-    dot.classList.add('speaking');
-    dotM?.classList.add('speaking');
-  } else {
-    dot.classList.remove('speaking');
-    dotM?.classList.remove('speaking');
-  }
-}
-
-// ===========================================================================
-// Memory
-// ===========================================================================
-async function loadMemory() {
-  try {
-    // Load summaries
-    const sResp = await fetch('/api/memory/summaries');
-    const summaries = await sResp.json();
-
-    const sList = document.getElementById('summariesList');
-    if (summaries.length === 0) {
-      sList.innerHTML = '<div class="empty-state">No memories yet. Keep talking — I\'ll start remembering.</div>';
-    } else {
-      sList.innerHTML = summaries.map(s => `
-        <div class="memory-card">
-          <div class="period">${s.period_start?.slice(0,10) || '?'} → ${s.period_end?.slice(0,10) || '?'}</div>
-          <div class="summary-text">${escapeHtml(s.summary)}</div>
-        </div>
-      `).join('');
-    }
-
-    // Load facts
-    const fResp = await fetch('/api/memory/facts');
-    const facts = await fResp.json();
-
-    const fList = document.getElementById('factsList');
-    if (facts.length === 0) {
-      fList.innerHTML = '<div class="empty-state">No stored facts. Add some below or I\'ll learn them over time.</div>';
-    } else {
-      fList.innerHTML = facts.map(f =>
-        `<span class="fact-tag" title="${escapeHtml(f.fact)}">[${escapeHtml(f.category)}] ${escapeHtml(f.fact)}</span>`
-      ).join('');
-    }
-  } catch (err) {
-    console.error('Memory load error:', err);
-  }
-}
-
-async function addFact() {
-  const cat = document.getElementById('factCategory').value.trim();
-  const fact = document.getElementById('factText').value.trim();
-  if (!cat || !fact) return;
-
-  try {
-    await fetch('/api/memory/facts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ category: cat, fact: fact }),
-    });
-    document.getElementById('factCategory').value = '';
-    document.getElementById('factText').value = '';
-    showToast('Fact saved', 'success');
-    loadMemory();
-  } catch (err) {
-    showToast('Failed to save fact', 'error');
-  }
-}
-
-async function clearHistory() {
-  if (!confirm('Clear all chat messages? Memory summaries and facts will be kept.')) return;
-  try {
-    await fetch('/api/memory/messages', { method: 'DELETE' });
-    document.getElementById('messages').innerHTML = `
-      <div class="welcome" id="welcome">
-        <h2>Fresh start.</h2>
-        <p>Chat history cleared. Memories and facts are preserved.</p>
-      </div>`;
-    showToast('Chat history cleared', 'success');
-  } catch (err) {
-    showToast('Failed to clear history', 'error');
-  }
-}
-
-// ===========================================================================
-// Settings
-// ===========================================================================
-async function loadPrompt() {
-  try {
-    const resp = await fetch('/api/settings/prompt');
-    const data = await resp.json();
-    const ta = document.getElementById('systemPrompt');
-    ta.value = data.prompt;
-    updateCharCount();
-  } catch (err) {
-    console.error('Prompt load error:', err);
-  }
-}
-
-async function savePrompt() {
-  const prompt = document.getElementById('systemPrompt').value;
-  try {
-    const resp = await fetch('/api/settings/prompt', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt }),
-    });
-    if (!resp.ok) {
-      const err = await resp.json();
-      throw new Error(err.detail);
-    }
-    showToast('Personality saved', 'success');
-  } catch (err) {
-    showToast(`Error: ${err.message}`, 'error');
-  }
-}
-
-function updateCharCount() {
-  const count = document.getElementById('systemPrompt').value.length;
-  document.getElementById('charCount').textContent = count.toLocaleString();
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('systemPrompt')?.addEventListener('input', updateCharCount);
-});
-
-// ===========================================================================
-// Health Check
-// ===========================================================================
-async function loadHealth() {
-  try {
-    const resp = await fetch('/api/health');
-    const data = await resp.json();
-
-    const dot = document.getElementById('statusDot');
-    const dotM = document.getElementById('statusDotMobile');
-    const text = document.getElementById('statusText');
-
-    if (data.claude_configured) {
-      dot.classList.add('online');
-      dotM?.classList.add('online');
-      text.textContent = 'Online';
-    } else {
-      text.textContent = 'Claude API key missing';
-    }
-
-    const info = `Claude: ${data.claude_configured ? '✓' : '✗'} (${data.model})\nVoice: ${data.elevenlabs_configured ? '✓' : '✗'}`;
-    document.getElementById('healthInfo').textContent = info;
-    document.getElementById('settingsHealth').textContent = info;
-
-    // Voice ID display
-    const vid = document.getElementById('voiceIdDisplay');
-    if (vid) {
-      const vResp = await fetch('/api/settings/voice');
-      const vData = await vResp.json();
-      vid.value = vData.voice_id || 'Not configured';
-    }
-  } catch (err) {
-    document.getElementById('statusText').textContent = 'Connection error';
-    document.getElementById('healthInfo').textContent = 'Cannot reach server';
-  }
-}
-
-// ===========================================================================
-// Load existing chat history on page load
-// ===========================================================================
-async function loadChatHistory() {
-  try {
-    const resp = await fetch('/api/memory/messages?limit=50');
-    const messages = await resp.json();
-
-    if (messages.length > 0) {
-      document.getElementById('welcome').style.display = 'none';
-      messages.forEach(m => {
-        addMessageBubble(m.role, m.content);
+  // ═══════════════════════════════════════
+  // API HELPER
+  // ═══════════════════════════════════════
+  async function api(endpoint, options = {}) {
+    try {
+      const res = await fetch(endpoint, {
+        headers: { 'Content-Type': 'application/json' },
+        ...options,
       });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => res.statusText);
+        throw new Error(`${res.status}: ${errText}`);
+      }
+      return await res.json();
+    } catch (e) {
+      console.error(`API error [${endpoint}]:`, e);
+      throw e;
     }
-  } catch (err) {
-    console.error('History load error:', err);
   }
-}
 
-// ===========================================================================
-// Utilities
-// ===========================================================================
-function escapeHtml(text) {
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
+  // ═══════════════════════════════════════
+  // TOAST NOTIFICATIONS
+  // ═══════════════════════════════════════
+  function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 4000);
+  }
 
-function showToast(message, type = '') {
-  const toast = document.createElement('div');
-  toast.className = `toast ${type}`;
-  toast.textContent = message;
-  document.body.appendChild(toast);
-  setTimeout(() => toast.remove(), 4000);
-}
+  // ═══════════════════════════════════════
+  // NAVIGATION (Chat / Memory / Settings)
+  // ═══════════════════════════════════════
+  function switchView(view) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(view + '-view').classList.add('active');
+    document.querySelector(`.nav-btn[data-view="${view}"]`).classList.add('active');
 
-// ===========================================================================
-// Init
-// ===========================================================================
-loadHealth();
-loadChatHistory();
-initSpeechRecognition();
+    if (view === 'memory') loadMemory();
+    if (view === 'settings') { loadPrompt(); loadHealth(); }
+  }
+
+  // ═══════════════════════════════════════
+  // CLOCK
+  // ═══════════════════════════════════════
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString();
+    document.getElementById('date-display').textContent = now.toLocaleDateString('en-US', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+  }
+
+  // ═══════════════════════════════════════
+  // MODE TOGGLE
+  // ═══════════════════════════════════════
+  function setModeUI(mode) {
+    currentMode = mode;
+    const textBtn = document.getElementById('mode-text-btn');
+    const voiceBtn = document.getElementById('mode-voice-btn');
+    const indicator = document.getElementById('mode-indicator');
+    const micBtn = document.getElementById('mic-btn');
+
+    textBtn.classList.toggle('on', mode === 'texting');
+    voiceBtn.classList.toggle('on', mode === 'voice');
+
+    if (mode === 'rp') {
+      indicator.textContent = 'RP MODE';
+      voiceEnabled = false;
+    } else if (mode === 'texting') {
+      indicator.textContent = 'TEXT MODE — No Narration';
+      voiceEnabled = false;
+    } else if (mode === 'voice') {
+      indicator.textContent = 'VOICE MODE — No Narration';
+      voiceEnabled = true;
+    }
+
+    // Show mic button only in voice mode
+    micBtn.style.display = (mode === 'voice') ? '' : 'none';
+
+    // Stop recording if leaving voice mode
+    if (mode !== 'voice' && isRecording) stopRecording();
+  }
+
+  function toggleMode(mode) {
+    // If clicking the active mode, revert to RP
+    const newMode = (currentMode === mode) ? 'rp' : mode;
+    setModeUI(newMode);
+    api('/api/settings/mode', {
+      method: 'POST',
+      body: JSON.stringify({ mode: newMode }),
+    }).catch(() => showToast('Failed to set mode', 'error'));
+  }
+
+  async function loadMode() {
+    try {
+      const data = await api('/api/settings/mode');
+      if (data.mode) setModeUI(data.mode);
+    } catch (e) { /* default to rp */ }
+  }
+
+  // ═══════════════════════════════════════
+  // VOICE INPUT (Speech Recognition)
+  // ═══════════════════════════════════════
+  function initSpeechRecognition() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+
+    recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+
+    recognition.onresult = function(e) {
+      let finalTranscript = '';
+      let interimTranscript = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) {
+          finalTranscript += e.results[i][0].transcript;
+        } else {
+          interimTranscript += e.results[i][0].transcript;
+        }
+      }
+
+      const input = document.getElementById('chat-input');
+      if (finalTranscript) {
+        input.value = finalTranscript;
+        autoResize(input);
+        stopRecording();
+        handleSend();
+      } else if (interimTranscript) {
+        input.value = interimTranscript;
+        input.placeholder = 'Listening...';
+      }
+    };
+
+    recognition.onerror = function(e) {
+      console.error('Speech recognition error:', e.error);
+      if (e.error !== 'no-speech') {
+        showToast('Voice input error: ' + e.error, 'error');
+      }
+      stopRecording();
+    };
+
+    recognition.onend = function() {
+      if (isRecording) {
+        // Chrome stops recognition after silence; restart if still recording
+        try { recognition.start(); } catch (e) { stopRecording(); }
+      }
+    };
+  }
+
+  function toggleMic() {
+    if (isRecording) { stopRecording(); } else { startRecording(); }
+  }
+
+  function startRecording() {
+    if (!recognition) {
+      initSpeechRecognition();
+      if (!recognition) { showToast('Voice input not supported in this browser', 'error'); return; }
+    }
+    // Stop any playing audio
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; setSpeaking(false); }
+    isRecording = true;
+    document.getElementById('mic-btn').classList.add('recording');
+    document.getElementById('chat-input').placeholder = 'Listening...';
+    try { recognition.start(); } catch (e) { stopRecording(); }
+  }
+
+  function stopRecording() {
+    isRecording = false;
+    document.getElementById('mic-btn').classList.remove('recording');
+    document.getElementById('chat-input').placeholder = 'Speak to Matthew...';
+    if (recognition) try { recognition.stop(); } catch (e) {}
+  }
+
+  // ═══════════════════════════════════════
+  // VOICE OUTPUT (Audio Playback)
+  // ═══════════════════════════════════════
+  function playAudio(base64) {
+    if (!base64) return;
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+    currentAudio = new Audio('data:audio/mpeg;base64,' + base64);
+    setSpeaking(true);
+    currentAudio.onended = () => { setSpeaking(false); currentAudio = null; };
+    currentAudio.onerror = () => { setSpeaking(false); currentAudio = null; };
+    currentAudio.play().catch(() => { setSpeaking(false); });
+  }
+
+  function setSpeaking(active) {
+    document.getElementById('speaking-bar').classList.toggle('active', active);
+    const dot = document.getElementById('status-dot');
+    if (active) {
+      dot.style.background = 'var(--amethyst)';
+      dot.style.animation = 'pulse 1s infinite';
+    } else if (dot.classList.contains('online')) {
+      dot.style.background = '';
+      dot.style.animation = '';
+    }
+  }
+
+  // ═══════════════════════════════════════
+  // SCREEN SHARE
+  // ═══════════════════════════════════════
+  async function toggleScreen() {
+    if (screenSharing) {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      screenSharing = false;
+      document.getElementById('screen-preview').style.display = 'none';
+    } else {
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        document.getElementById('screen-video').srcObject = stream;
+        screenSharing = true;
+        document.getElementById('screen-preview').style.display = '';
+        stream.getVideoTracks()[0].onended = () => {
+          screenSharing = false;
+          document.getElementById('screen-preview').style.display = 'none';
+          updateScreenBtn();
+        };
+      } catch (e) {
+        console.error('Screen share error:', e);
+        showToast('Screen share cancelled or failed', 'error');
+        return;
+      }
+    }
+    updateScreenBtn();
+  }
+
+  function updateScreenBtn() {
+    const btn = document.getElementById('screen-toggle');
+    if (screenSharing) {
+      btn.textContent = '🖥 LIVE';
+      btn.classList.add('on');
+    } else {
+      btn.textContent = '🖥 Screen';
+      btn.classList.remove('on');
+    }
+  }
+
+  function captureFrame() {
+    if (!screenSharing) return null;
+    const video = document.getElementById('screen-video');
+    if (!video.videoWidth || !video.videoHeight) {
+      console.warn('Screen share: video not ready yet (0x0)');
+      return null;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    return canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+  }
+
+  // ═══════════════════════════════════════
+  // CHAT: FETCH & RENDER MESSAGES
+  // ═══════════════════════════════════════
+  async function fetchMessages() {
+    try {
+      const data = await api('/api/messages?limit=50');
+      renderMessages(data);
+    } catch (e) {
+      console.error('Failed to load messages:', e);
+    }
+  }
+
+  function renderMessages(msgs) {
+    const container = document.getElementById('messages');
+    container.innerHTML = '';
+
+    if (!msgs || msgs.length === 0) {
+      container.innerHTML = '<div class="msg-row assistant"><div class="msg-bubble">Hey. I\'m here. What\'s on your mind?</div></div>';
+    }
+
+    (msgs || []).forEach(msg => {
+      const row = document.createElement('div');
+      row.className = 'msg-row ' + msg.role;
+      const bubble = document.createElement('div');
+      bubble.className = 'msg-bubble';
+
+      if (editingId === msg.id) {
+        bubble.innerHTML =
+          '<textarea class="edit-area" id="edit-area-' + msg.id + '">' + escapeHtml(msg.content) + '</textarea>' +
+          '<div class="edit-btns">' +
+          '<button class="edit-btn edit-cancel" onclick="window._cancelEdit()">Cancel</button>' +
+          '<button class="edit-btn edit-save" onclick="window._saveEdit(\'' + msg.id + '\')">Save</button>' +
+          '</div>';
+      } else {
+        const text = msg.edited_content || msg.content;
+        bubble.innerHTML = '<span>' + escapeHtml(text) + '</span>';
+
+        if (msg.role === 'assistant') {
+          const actions = document.createElement('div');
+          actions.className = 'msg-actions' + (msg.is_liked ? ' has-weight' : '');
+
+          // Heart
+          const heartBtn = document.createElement('button');
+          heartBtn.className = 'action-btn' + (msg.is_liked ? ' liked' : '');
+          heartBtn.textContent = msg.is_liked ? '❤️' : '🤍';
+          heartBtn.onclick = () => toggleLike(msg.id, msg.is_liked);
+
+          // Pencil
+          const editBtn = document.createElement('button');
+          editBtn.className = 'action-btn';
+          editBtn.textContent = '✏️';
+          editBtn.onclick = () => startEdit(msg.id);
+
+          // Tag selector
+          const tagSel = document.createElement('select');
+          tagSel.className = 'tag-select';
+          tagSel.innerHTML = '<option value="">tag...</option>' +
+            goldenTags.map(t => '<option value="' + t + '"' + (msg.tag === t ? ' selected' : '') + '>' + t + '</option>').join('');
+          tagSel.onchange = () => tagMessage(msg.id, tagSel.value, msg.is_liked);
+
+          actions.appendChild(heartBtn);
+          actions.appendChild(editBtn);
+          actions.appendChild(tagSel);
+
+          if (msg.is_liked) {
+            const badge = document.createElement('span');
+            badge.className = 'weight-badge';
+            badge.textContent = msg.tag ? '\u2696 ' + msg.tag : '\u2696 Weighted';
+            actions.appendChild(badge);
+          }
+
+          bubble.appendChild(actions);
+        }
+      }
+
+      row.appendChild(bubble);
+      container.appendChild(row);
+    });
+
+    // Loading indicator
+    if (isLoading) {
+      const loadRow = document.createElement('div');
+      loadRow.className = 'msg-row assistant';
+      loadRow.innerHTML = '<div class="msg-bubble"><div class="loading-dots"><span></span><span></span><span></span></div></div>';
+      container.appendChild(loadRow);
+    }
+
+    container.scrollTop = container.scrollHeight;
+  }
+
+  // ═══════════════════════════════════════
+  // CHAT: SEND MESSAGE
+  // ═══════════════════════════════════════
+  async function handleSend() {
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text || isLoading) return;
+
+    input.value = '';
+    autoResize(input);
+    isLoading = true;
+    document.getElementById('send-btn').disabled = true;
+    fetchMessages(); // show loading
+
+    const imageBase64 = screenSharing ? captureFrame() : null;
+
+    try {
+      const data = await api('/api/chat', {
+        method: 'POST',
+        body: JSON.stringify({
+          message: text,
+          voice_enabled: voiceEnabled,
+          image_base64: imageBase64,
+          mode: currentMode,
+        }),
+      });
+
+      // Play audio if present
+      if (data.audio_base64) playAudio(data.audio_base64);
+
+      // Sync mode from server
+      if (data.mode && data.mode !== currentMode) setModeUI(data.mode);
+
+    } catch (e) {
+      showToast('Failed to send message', 'error');
+    } finally {
+      isLoading = false;
+      document.getElementById('send-btn').disabled = false;
+      fetchMessages();
+    }
+  }
+
+  // ═══════════════════════════════════════
+  // REINFORCEMENT: LIKE / TAG / EDIT
+  // ═══════════════════════════════════════
+  async function toggleLike(id, current) {
+    try {
+      await api('/api/message/' + id + '/rate', {
+        method: 'POST',
+        body: JSON.stringify({ liked: !current }),
+      });
+      fetchMessages();
+    } catch (e) { showToast('Failed to rate message', 'error'); }
+  }
+
+  async function tagMessage(id, tag, isLiked) {
+    try {
+      await api('/api/message/' + id + '/rate', {
+        method: 'POST',
+        body: JSON.stringify({ liked: isLiked || !!tag, tag: tag || null }),
+      });
+      fetchMessages();
+    } catch (e) { showToast('Failed to tag message', 'error'); }
+  }
+
+  function startEdit(id) {
+    editingId = id;
+    fetchMessages();
+  }
+
+  function cancelEdit() {
+    editingId = null;
+    fetchMessages();
+  }
+
+  async function saveEdit(id) {
+    const area = document.getElementById('edit-area-' + id);
+    if (!area) return;
+    try {
+      await api('/api/message/' + id + '/edit', {
+        method: 'POST',
+        body: JSON.stringify({ content: area.value }),
+      });
+      editingId = null;
+      showToast('Edited & weighted as golden response', 'success');
+      fetchMessages();
+    } catch (e) { showToast('Failed to save edit', 'error'); }
+  }
+
+  // Expose for inline onclick
+  window._cancelEdit = cancelEdit;
+  window._saveEdit = saveEdit;
+
+  // ═══════════════════════════════════════
+  // TASHA'S SNAPSHOT
+  // ═══════════════════════════════════════
+  async function loadSnapshot() {
+    try {
+      const facts = await api('/api/memory/facts');
+      let healthNote = '';
+      let spoonsLevel = '';
+
+      (facts || []).forEach(f => {
+        if (f.category === 'health') healthNote = f.fact;
+        if (f.category === 'spoons') spoonsLevel = f.fact;
+      });
+
+      if (healthNote) document.getElementById('health-context').value = healthNote;
+      if (spoonsLevel) {
+        document.querySelectorAll('.spoon-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.spoons === spoonsLevel);
+        });
+      }
+    } catch (e) { /* non-fatal */ }
+  }
+
+  async function saveHealthContext() {
+    const text = document.getElementById('health-context').value.trim();
+    if (!text) return;
+    try {
+      await api('/api/memory/facts', {
+        method: 'POST',
+        body: JSON.stringify({ category: 'health', fact: text }),
+      });
+      showToast('Health context saved', 'success');
+    } catch (e) { showToast('Failed to save health context', 'error'); }
+  }
+
+  async function setSpoons(level) {
+    document.querySelectorAll('.spoon-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.spoons === level);
+    });
+    try {
+      await api('/api/memory/facts', {
+        method: 'POST',
+        body: JSON.stringify({ category: 'spoons', fact: level }),
+      });
+      showToast('Energy level updated', 'success');
+    } catch (e) { showToast('Failed to save energy level', 'error'); }
+  }
+
+  // ═══════════════════════════════════════
+  // MEMORY BROWSER
+  // ═══════════════════════════════════════
+  async function loadMemory() {
+    // Summaries
+    try {
+      const summaries = await api('/api/memory/summaries');
+      const container = document.getElementById('summaries-list');
+      if (!summaries || summaries.length === 0) {
+        container.innerHTML = '<span style="font-size:0.7rem;color:var(--silver-faint)">No summaries yet. Keep chatting!</span>';
+      } else {
+        container.innerHTML = summaries.map(s =>
+          '<div class="memory-card">' +
+          '<div class="period">' + escapeHtml(s.period || s.timestamp || 'Summary') + '</div>' +
+          '<div class="summary-text">' + escapeHtml(s.summary || s.content || '') + '</div>' +
+          '</div>'
+        ).join('');
+      }
+    } catch (e) {
+      document.getElementById('summaries-list').innerHTML = '<span style="font-size:0.7rem;color:var(--red-heart)">Failed to load summaries</span>';
+    }
+
+    // Facts
+    try {
+      const facts = await api('/api/memory/facts');
+      const container = document.getElementById('facts-list');
+      if (!facts || facts.length === 0) {
+        container.innerHTML = '<span style="font-size:0.7rem;color:var(--silver-faint)">No facts stored yet.</span>';
+      } else {
+        container.innerHTML = facts.map(f =>
+          '<span class="fact-tag"><span class="category">[' + escapeHtml(f.category) + ']</span> ' + escapeHtml(f.fact) + '</span>'
+        ).join('');
+      }
+    } catch (e) {
+      document.getElementById('facts-list').innerHTML = '<span style="font-size:0.7rem;color:var(--red-heart)">Failed to load facts</span>';
+    }
+
+    // Golden responses
+    loadGolden('');
+  }
+
+  async function addFact() {
+    const cat = document.getElementById('fact-category').value.trim();
+    const fact = document.getElementById('fact-text').value.trim();
+    if (!cat || !fact) { showToast('Category and fact are required', 'error'); return; }
+    try {
+      await api('/api/memory/facts', {
+        method: 'POST',
+        body: JSON.stringify({ category: cat, fact: fact }),
+      });
+      document.getElementById('fact-category').value = '';
+      document.getElementById('fact-text').value = '';
+      showToast('Fact added', 'success');
+      loadMemory();
+    } catch (e) { showToast('Failed to add fact', 'error'); }
+  }
+
+  async function loadGolden(tag) {
+    // Update filter buttons
+    document.querySelectorAll('#golden-filter .filter-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.tag === tag);
+    });
+
+    const url = tag ? '/api/memory/golden?tag=' + encodeURIComponent(tag) : '/api/memory/golden';
+    try {
+      const golden = await api(url);
+      const container = document.getElementById('golden-list');
+      if (!golden || golden.length === 0) {
+        container.innerHTML = '<span style="font-size:0.7rem;color:var(--silver-faint)">No golden responses yet. Like or edit messages to weight them.</span>';
+      } else {
+        container.innerHTML = golden.map(g =>
+          '<div class="memory-card">' +
+          (g.tag ? '<div class="period">\u2696 ' + escapeHtml(g.tag) + '</div>' : '<div class="period">\u2696 Weighted</div>') +
+          '<div class="summary-text">' + escapeHtml(g.edited_content || g.content || '') + '</div>' +
+          '</div>'
+        ).join('');
+      }
+    } catch (e) {
+      document.getElementById('golden-list').innerHTML = '<span style="font-size:0.7rem;color:var(--red-heart)">Failed to load golden responses</span>';
+    }
+  }
+
+  function filterGolden(tag) {
+    loadGolden(tag);
+  }
+
+  // ═══════════════════════════════════════
+  // SETTINGS
+  // ═══════════════════════════════════════
+  async function loadPrompt() {
+    try {
+      const data = await api('/api/settings/prompt');
+      document.getElementById('system-prompt').value = data.prompt || '';
+      updateCharCount();
+    } catch (e) { /* non-fatal */ }
+  }
+
+  async function savePrompt() {
+    const text = document.getElementById('system-prompt').value;
+    try {
+      await api('/api/settings/prompt', {
+        method: 'POST',
+        body: JSON.stringify({ prompt: text }),
+      });
+      showToast('System prompt saved', 'success');
+    } catch (e) { showToast('Failed to save prompt: ' + e.message, 'error'); }
+  }
+
+  function updateCharCount() {
+    const len = document.getElementById('system-prompt').value.length;
+    document.getElementById('char-count').textContent = len.toLocaleString() + ' / 12,000';
+  }
+
+  // ═══════════════════════════════════════
+  // HEALTH CHECK
+  // ═══════════════════════════════════════
+  async function loadHealth() {
+    try {
+      const data = await api('/api/health');
+
+      // Status dot
+      const dot = document.getElementById('status-dot');
+      const statusText = document.getElementById('status-text');
+      if (data.claude_configured) {
+        dot.classList.add('online');
+        statusText.textContent = 'Online';
+      } else {
+        dot.classList.remove('online');
+        statusText.textContent = 'Offline';
+      }
+
+      // Sidebar footer
+      const footer = document.getElementById('health-footer');
+      footer.innerHTML =
+        '<span class="' + (data.claude_configured ? 'health-ok' : 'health-fail') + '">Claude: ' + (data.claude_configured ? '✓' : '✗') + '</span> ' +
+        (data.claude_model || '') + '<br>' +
+        '<span class="' + (data.gemini_configured ? 'health-ok' : 'health-fail') + '">Gemini: ' + (data.gemini_configured ? '✓' : '✗') + '</span><br>' +
+        '<span class="' + (data.elevenlabs_configured ? 'health-ok' : 'health-fail') + '">Voice: ' + (data.elevenlabs_configured ? '✓' : '✗') + '</span>';
+
+      // Settings panel health indicators
+      setHealthDot('health-claude', data.claude_configured, data.claude_model || 'Unknown');
+      setHealthDot('health-gemini', data.gemini_configured, data.gemini_configured ? 'Active' : 'Not configured');
+      setHealthDot('health-voice', data.elevenlabs_configured, data.elevenlabs_configured ? 'Active' : 'Not configured');
+      document.getElementById('health-version').textContent = data.version || '--';
+      document.getElementById('health-mode').textContent = data.mode || '--';
+
+    } catch (e) {
+      document.getElementById('status-text').textContent = 'Error';
+      document.getElementById('health-footer').textContent = 'Failed to connect';
+    }
+
+    // Voice config
+    try {
+      const voice = await api('/api/settings/voice');
+      setHealthDot('voice-status', voice.configured, voice.configured ? 'Configured' : 'Not configured');
+      document.getElementById('voice-model').textContent = voice.model_id || '--';
+    } catch (e) { /* non-fatal */ }
+  }
+
+  function setHealthDot(elementId, ok, label) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    el.innerHTML = '<span class="health-dot ' + (ok ? 'ok' : 'fail') + '"></span> <span>' + escapeHtml(label) + '</span>';
+  }
+
+  // ═══════════════════════════════════════
+  // CLEAR HISTORY
+  // ═══════════════════════════════════════
+  async function clearHistory() {
+    if (!confirm('Clear all chat messages? Memory summaries and facts will be preserved.')) return;
+    try {
+      await api('/api/messages', { method: 'DELETE' });
+      showToast('Chat history cleared', 'success');
+      fetchMessages();
+    } catch (e) { showToast('Failed to clear history', 'error'); }
+  }
+
+  // ═══════════════════════════════════════
+  // UTILITIES
+  // ═══════════════════════════════════════
+  function escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  }
+
+  // ═══════════════════════════════════════
+  // GOLDEN TAGS FILTER SETUP
+  // ═══════════════════════════════════════
+  async function loadGoldenTags() {
+    try {
+      const data = await api('/api/settings/tags');
+      goldenTags = data.tags || [];
+      // Build filter buttons
+      const filterContainer = document.getElementById('golden-filter');
+      filterContainer.innerHTML = '<button class="filter-btn active" data-tag="" onclick="window._filterGolden(\'\')">All</button>';
+      goldenTags.forEach(tag => {
+        filterContainer.innerHTML += '<button class="filter-btn" data-tag="' + tag + '" onclick="window._filterGolden(\'' + tag + '\')">' + tag + '</button>';
+      });
+    } catch (e) {
+      goldenTags = ['grounding', 'humor', 'pushback', 'daily', 'intimate', 'general'];
+    }
+  }
+
+  // ═══════════════════════════════════════
+  // EXPOSE TO GLOBAL (for inline onclick)
+  // ═══════════════════════════════════════
+  window.switchView = switchView;
+  window.toggleMode = toggleMode;
+  window.toggleScreen = toggleScreen;
+  window.toggleMic = toggleMic;
+  window.handleSend = handleSend;
+  window.handleKeyDown = handleKeyDown;
+  window.autoResize = autoResize;
+  window.setSpoons = setSpoons;
+  window.saveHealthContext = saveHealthContext;
+  window.addFact = addFact;
+  window.loadPrompt = loadPrompt;
+  window.savePrompt = savePrompt;
+  window.clearHistory = clearHistory;
+  window._filterGolden = filterGolden;
+
+  // ═══════════════════════════════════════
+  // INIT
+  // ═══════════════════════════════════════
+  (async function init() {
+    // Clock
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Char count listener
+    document.getElementById('system-prompt').addEventListener('input', updateCharCount);
+
+    // Load everything
+    await Promise.allSettled([
+      fetchMessages(),
+      loadHealth(),
+      loadMode(),
+      loadSnapshot(),
+      loadGoldenTags(),
+    ]);
+
+    // Speech recognition
+    initSpeechRecognition();
+  })();
+
+})();
 </script>
 </body>
 </html>

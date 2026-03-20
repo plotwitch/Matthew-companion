@@ -2,20 +2,17 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Install dependencies
+# Install dependencies first (layer caching)
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application
-COPY main.py .
+# Copy all application modules
+COPY main.py config.py memory.py vision.py voice.py prompts.py ./
 COPY static/ static/
 
-# Create data directory for SQLite
-RUN mkdir -p /data
-ENV DB_PATH=/data/matthew_memory.db
+# Railway sets PORT via env var; default to 8080
+ENV PORT=8080
+EXPOSE 8080
 
-# Expose port
-EXPOSE 8000
-
-# Run with uvicorn
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Use shell form so $PORT is expanded at runtime
+CMD uvicorn main:app --host 0.0.0.0 --port $PORT

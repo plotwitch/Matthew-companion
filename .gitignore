@@ -13,6 +13,11 @@ __pycache__/
 # Logs
 *.log
 
+# Firebase credentials
+firebase-service-account.json
+*-firebase-adminsdk-*.json
+client_secret_*.json
+
 # OS
 .DS_Store
 Thumbs.db
