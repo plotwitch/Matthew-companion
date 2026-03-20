@@ -56,7 +56,10 @@ async def lifespan(app: FastAPI):
     yield
     logger.info("Matthew shutting down.")
 
-app = FastAPI(title="Matthew Companion", version="2.0.0", lifespan=lifespan)
+app = FastAPI(title="Matthew Companion", version="3.0.2", lifespan=lifespan)
+
+# Track last vision result for debugging
+_last_vision_result: dict = {"status": "not_tested", "detail": ""}
 
 # ---------------------------------------------------------------------------
 # Request / Response Models
@@ -212,8 +215,15 @@ async def chat(req: ChatRequest):
         vision_report = await analyze_screen(req.image_base64) or ""
         if vision_report:
             logger.info(f"Vision: analysis received ({len(vision_report)} chars)")
+            _last_vision_result["status"] = "success"
+            _last_vision_result["detail"] = vision_report[:200]
         else:
             logger.warning("Vision: Gemini returned no analysis")
+            _last_vision_result["status"] = "failed"
+            _last_vision_result["detail"] = "Gemini returned empty — check /api/vision-test"
+    else:
+        if _last_vision_result.get("status") != "success":
+            _last_vision_result["status"] = "no_image_sent"
 
     # 3. Build system prompt with all injections (graceful fallbacks)
     golden = []
@@ -445,6 +455,12 @@ async def vision_test():
             }
     except Exception as e:
         return {"error": str(e), "gemini_model": GEMINI_MODEL}
+
+
+@app.get("/api/vision-last")
+async def vision_last():
+    """Returns the result of the last screen share vision attempt."""
+    return _last_vision_result
 
 
 # ---------------------------------------------------------------------------

@@ -57,13 +57,18 @@ async def analyze_screen(image_base64: str) -> Optional[str]:
 
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
+            logger.info(f"Vision: sending {len(image_base64)} chars to {GEMINI_MODEL}")
             resp = await client.post(url, json=payload)
-            resp.raise_for_status()
             result = resp.json()
+            logger.info(f"Vision: Gemini responded {resp.status_code}: {str(result)[:300]}")
+
+            if resp.status_code != 200:
+                logger.error(f"Vision: Gemini error {resp.status_code}: {result}")
+                return None
 
             if "candidates" in result and result["candidates"]:
                 text = result["candidates"][0]["content"]["parts"][0]["text"]
-                logger.info(f"Vision analysis: {text[:100]}...")
+                logger.info(f"Vision analysis SUCCESS: {text[:100]}...")
                 return text
 
             logger.warning(f"Gemini returned no candidates: {result}")
@@ -71,9 +76,6 @@ async def analyze_screen(image_base64: str) -> Optional[str]:
 
     except httpx.TimeoutException:
         logger.error("Gemini vision request timed out")
-        return None
-    except httpx.HTTPStatusError as e:
-        logger.error(f"Gemini API error {e.response.status_code}: {e.response.text[:200]}")
         return None
     except Exception as e:
         logger.error(f"Vision analysis failed: {e}")
