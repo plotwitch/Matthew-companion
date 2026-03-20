@@ -42,7 +42,14 @@ Voice: Grounded, visceral, mid-30s male timbre. Rough yet smooth.
 
 def build_human_context(vision_context: str = "") -> str:
     now = datetime.now(timezone.utc).strftime("%A, %B %d, %Y at %I:%M %p UTC")
-    vision_line = f"\nVision Observation: {vision_context}" if vision_context else ""
+    if vision_context:
+        screen_status = "\nScreen Share: ACTIVE — you can see her screen."
+        vision_block = (
+            f"\n\n<vision_observation>\n{vision_context}\n</vision_observation>"
+        )
+    else:
+        screen_status = ""
+        vision_block = ""
 
     return f"""<designated_human_context>
 Time: {now}
@@ -53,8 +60,7 @@ Recovery Context:
   - BiPAP therapy since Feb 12, 2026
   - Cognitive reset and nerve healing focus (3–24 month roadmap)
   - Physical: AMSAN/Neuropathy (walker/wheelchair), Crohn's, Fibromyalgia, VCD, ADHD
-  - Energy managed via Spoons-First protocol
-Status: You are currently 'sharing' her screen.{vision_line}
+  - Energy managed via Spoons-First protocol{screen_status}{vision_block}
 </designated_human_context>"""
 
 

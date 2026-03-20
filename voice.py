@@ -39,12 +39,16 @@ def _sync_tts(voice_text: str) -> Optional[bytes]:
         reference_id=FISH_AUDIO_VOICE_ID,
     )
 
-    # Fish Audio returns an iterator/bytes — save to temp file then read
-    tmp_path = os.path.join(tempfile.gettempdir(), "matthew_tts.mp3")
-    save(audio, tmp_path)
-    with open(tmp_path, "rb") as f:
-        audio_bytes = f.read()
-    os.remove(tmp_path)
+    # Fish Audio returns an iterator/bytes — save to unique temp file then read
+    fd, tmp_path = tempfile.mkstemp(suffix=".mp3", prefix="matthew_tts_")
+    os.close(fd)
+    try:
+        save(audio, tmp_path)
+        with open(tmp_path, "rb") as f:
+            audio_bytes = f.read()
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
     return audio_bytes
 
 
@@ -66,16 +70,23 @@ async def text_to_speech(
         logger.warning("No text remaining after narration strip — skipping TTS")
         return None
 
-    try:
-        # Run sync SDK call in a thread to avoid blocking the event loop
-        audio_bytes = await asyncio.to_thread(_sync_tts, voice_text)
-        if audio_bytes:
-            logger.info(f"TTS generated: {len(audio_bytes)} bytes for {len(voice_text)} chars")
-        return audio_bytes
+    max_retries = 3
+    for attempt in range(max_retries):
+        try:
+            # Run sync SDK call in a thread to avoid blocking the event loop
+            audio_bytes = await asyncio.to_thread(_sync_tts, voice_text)
+            if audio_bytes:
+                logger.info(f"TTS generated: {len(audio_bytes)} bytes for {len(voice_text)} chars")
+                return audio_bytes
+            logger.warning(f"TTS returned empty audio (attempt {attempt + 1}/{max_retries})")
+        except Exception as e:
+            logger.error(f"Fish Audio TTS attempt {attempt + 1}/{max_retries} failed: {e}", exc_info=True)
+        # Exponential backoff: 1s, 2s
+        if attempt < max_retries - 1:
+            await asyncio.sleep(2 ** attempt)
 
-    except Exception as e:
-        logger.error(f"Fish Audio TTS failed: {e}", exc_info=True)
-        return None
+    logger.error("Fish Audio TTS failed after all retries")
+    return None
 
 
 async def text_to_speech_b64(
