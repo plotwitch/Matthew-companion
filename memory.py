@@ -206,14 +206,14 @@ def get_golden_responses(
 
 def get_unsummarized_count() -> int:
     """Count messages that haven't been summarized yet."""
-    # Firestore doesn't have COUNT — use aggregation query
     query = (
         get_db()
         .collection("messages")
         .where("summarized", "==", False)
     )
-    # Use stream to count (efficient enough for this scale)
-    return sum(1 for _ in query.stream())
+    # Use server-side COUNT aggregation query (much faster than .stream())
+    results = query.count().get()
+    return results[0][0].value
 
 
 def get_memory_summaries(limit: int = 5) -> list[dict]:
