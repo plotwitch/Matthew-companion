@@ -108,15 +108,20 @@ def save_message(role: str, content: str, meta: Optional[dict] = None) -> str:
     return msg_id
 
 
-def get_recent_messages(limit: int = MAX_RECENT_MESSAGES) -> list[dict]:
-    """Get recent messages for conversation context, in chronological order."""
-    docs = (
+def _get_recent_message_docs(limit: int):
+    """Helper function to fetch recent message documents."""
+    return (
         get_db()
         .collection("messages")
         .order_by("timestamp", direction=firestore.Query.DESCENDING)
         .limit(limit)
         .get()
     )
+
+
+def get_recent_messages(limit: int = MAX_RECENT_MESSAGES) -> list[dict]:
+    """Get recent messages for conversation context, in chronological order."""
+    docs = _get_recent_message_docs(limit)
     messages = []
     for d in reversed(list(docs)):
         item = d.to_dict()
@@ -127,13 +132,7 @@ def get_recent_messages(limit: int = MAX_RECENT_MESSAGES) -> list[dict]:
 
 def get_message_history(limit: int = 50) -> list[dict]:
     """Get messages with full metadata for API/UI display."""
-    docs = (
-        get_db()
-        .collection("messages")
-        .order_by("timestamp", direction=firestore.Query.DESCENDING)
-        .limit(limit)
-        .get()
-    )
+    docs = _get_recent_message_docs(limit)
     return [d.to_dict() for d in reversed(list(docs))]
 
 
