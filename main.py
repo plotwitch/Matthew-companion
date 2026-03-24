@@ -243,12 +243,15 @@ async def chat(req: ChatRequest):
     except Exception as e:
         logger.warning(f"User facts unavailable (non-fatal): {e}")
 
+    custom_override = get_setting("system_prompt_override")
+
     system_prompt = build_system_prompt(
         mode=current_mode,
         vision_context=vision_report,
         golden_responses=golden,
         memory_summaries=summaries,
         user_facts=facts,
+        custom_override=custom_override,
     )
 
     # 4. Get conversation history and call Claude
