@@ -1,6 +1,6 @@
 # Matthew Companion
 
-A personal AI companion web app powered by Claude API with ElevenLabs voice synthesis and persistent conversation memory.
+A personal AI companion web app powered by OpenRouter API (GLM-5) with ElevenLabs voice synthesis and persistent conversation memory.
 
 ## What This Does
 
@@ -15,7 +15,7 @@ A personal AI companion web app powered by Claude API with ElevenLabs voice synt
 ### 1. Prerequisites
 
 - Python 3.10+ installed
-- A [Claude API key](https://console.anthropic.com/) (required)
+- An [OpenRouter API key](https://openrouter.ai/) (required)
 - An [ElevenLabs API key](https://elevenlabs.io/) + voice ID (optional, for voice)
 
 ### 2. Setup
@@ -70,7 +70,7 @@ Deploying to the cloud means you can talk to Matthew from your phone, tablet, or
 2. Click **New Project → Deploy from GitHub Repo** (or use the CLI)
 3. Connect your repo or upload files
 4. In **Variables**, add:
-   - `CLAUDE_API_KEY` = your key
+   - `OPENROUTER_API_KEY` = your key
    - `ELEVENLABS_API_KEY` = your key
    - `ELEVENLABS_VOICE_ID` = your voice ID
 5. Railway auto-detects the Dockerfile and deploys
@@ -93,7 +93,7 @@ Deploying to the cloud means you can talk to Matthew from your phone, tablet, or
 ```bash
 # Install flyctl, then:
 fly launch
-fly secrets set CLAUDE_API_KEY=sk-ant-xxx ELEVENLABS_API_KEY=xi_xxx ELEVENLABS_VOICE_ID=xxx
+fly secrets set OPENROUTER_API_KEY=sk-or-v1-xxx ELEVENLABS_API_KEY=xi_xxx ELEVENLABS_VOICE_ID=xxx
 fly deploy
 ```
 
@@ -119,7 +119,7 @@ Browser                          Server (FastAPI)
 │  (Speech API)  │              │  ├─ Build context     │
 │                │              │  │  (prompt+memory+    │
 │  Chat UI       │              │  │   recent messages)  │
-│                │              │  ├─ Call Claude API    │
+│                │              │  ├─ Call OpenRouter API│
 │  Audio Player  │◀─(mp3 b64)──│  ├─ Call ElevenLabs   │
 │  (ElevenLabs)  │              │  └─ Save to SQLite    │
 └────────────────┘              └──────────────────────┘
@@ -134,7 +134,7 @@ Browser                          Server (FastAPI)
 
 - **Voice output uses ElevenLabs API** (reliable, high quality) instead of browser SpeechSynthesis (unreliable, robotic, fails silently)
 - **Voice input still uses browser Speech Recognition** — this part actually works well in Chrome; it's the output that was broken before
-- **No Ollama dependency** — Claude API is a simple HTTP call, no local model management
+- **No Ollama dependency** — OpenRouter API is a simple HTTP call, no local model management
 - **Single server** — no CORS issues, no "frontend can't find backend" problems
 - **SQLite** — zero-config database, no PostgreSQL setup needed
 
@@ -144,8 +144,8 @@ Browser                          Server (FastAPI)
 
 The app has three layers of memory:
 
-1. **Recent Messages** — Last 40 messages sent directly to Claude as conversation history
-2. **Memory Summaries** — When conversation gets long, older messages are summarized by Claude and stored. These summaries are injected into the system prompt.
+1. **Recent Messages** — Last 40 messages sent directly to GLM-5 as conversation history
+2. **Memory Summaries** — When conversation gets long, older messages are summarized by GLM-5 and stored. These summaries are injected into the system prompt.
 3. **User Facts** — Manually stored facts about you (medical info, preferences, etc.) that persist across all conversations
 
 Memory summarization happens automatically in the background.
@@ -168,9 +168,9 @@ Memory summarization happens automatically in the background.
 
 ## Troubleshooting
 
-**"Claude API error"**
-- Check that `CLAUDE_API_KEY` is set and valid
-- Verify you have API credits at console.anthropic.com
+**"LLM API error"**
+- Check that `OPENROUTER_API_KEY` is set and valid
+- Verify you have API credits at openrouter.ai
 
 **No voice output**
 - Check `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` are both set
