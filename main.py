@@ -5,6 +5,7 @@ Orchestrates: prompts, memory, vision, and voice modules.
 """
 
 import logging
+import asyncio
 from pathlib import Path
 from contextlib import asynccontextmanager
 from typing import Optional
@@ -51,6 +52,16 @@ async def lifespan(app: FastAPI):
     """Initialize services on startup."""
     logger.info("Matthew starting up...")
     get_db()  # Initialize Firebase connection
+
+    # Cache the frontend HTML to avoid synchronous I/O in the request path
+    index_path = Path("static/index.html")
+    if index_path.exists():
+        app.state.index_html = index_path.read_text()
+        logger.info("Frontend HTML cached.")
+    else:
+        logger.warning("static/index.html not found, caching skipped.")
+        app.state.index_html = "<h1>Frontend not found</h1>"
+
     logger.info("Firebase connected. Matthew is ready.")
     yield
     logger.info("Matthew shutting down.")
@@ -309,7 +320,7 @@ async def edit(msg_id: str, req: EditRequest):
 @app.delete("/api/messages")
 async def delete_messages():
     """Clear all messages (keeps summaries and facts)."""
-    clear_messages()
+    await asyncio.to_thread(clear_messages)
     return {"status": "cleared"}
 
 # ---------------------------------------------------------------------------
@@ -417,8 +428,8 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.get("/")
 async def serve_frontend():
-    """Serve the chat UI."""
-    return HTMLResponse(Path("static/index.html").read_text())
+    """Serve the chat UI from cache."""
+    return HTMLResponse(app.state.index_html)
 
 
 # ---------------------------------------------------------------------------

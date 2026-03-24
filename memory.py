@@ -108,15 +108,20 @@ def save_message(role: str, content: str, meta: Optional[dict] = None) -> str:
     return msg_id
 
 
-def get_recent_messages(limit: int = MAX_RECENT_MESSAGES) -> list[dict]:
-    """Get recent messages for conversation context, in chronological order."""
-    docs = (
+def _get_recent_message_docs(limit: int):
+    """Helper function to fetch recent message documents."""
+    return (
         get_db()
         .collection("messages")
         .order_by("timestamp", direction=firestore.Query.DESCENDING)
         .limit(limit)
         .get()
     )
+
+
+def get_recent_messages(limit: int = MAX_RECENT_MESSAGES) -> list[dict]:
+    """Get recent messages for conversation context, in chronological order."""
+    docs = _get_recent_message_docs(limit)
     messages = []
     for d in reversed(list(docs)):
         item = d.to_dict()
@@ -127,13 +132,7 @@ def get_recent_messages(limit: int = MAX_RECENT_MESSAGES) -> list[dict]:
 
 def get_message_history(limit: int = 50) -> list[dict]:
     """Get messages with full metadata for API/UI display."""
-    docs = (
-        get_db()
-        .collection("messages")
-        .order_by("timestamp", direction=firestore.Query.DESCENDING)
-        .limit(limit)
-        .get()
-    )
+    docs = _get_recent_message_docs(limit)
     return [d.to_dict() for d in reversed(list(docs))]
 
 
@@ -206,14 +205,14 @@ def get_golden_responses(
 
 def get_unsummarized_count() -> int:
     """Count messages that haven't been summarized yet."""
-    # Firestore doesn't have COUNT — use aggregation query
     query = (
         get_db()
         .collection("messages")
         .where("summarized", "==", False)
     )
-    # Use stream to count (efficient enough for this scale)
-    return sum(1 for _ in query.stream())
+    # Use server-side COUNT aggregation query (much faster than .stream())
+    results = query.count().get()
+    return results[0][0].value
 
 
 def get_memory_summaries(limit: int = 5) -> list[dict]:
@@ -240,8 +239,10 @@ async def maybe_summarize_old_messages():
 
     # Get oldest unsummarized messages (keep recent ones raw)
     to_summarize_count = count - MAX_RECENT_MESSAGES
-    if to_summarize_count < 10:
-        logger.info(f"Only {to_summarize_count} messages to summarize (need 10+), skipping")
+    min_to_summarize = max(1, SUMMARY_THRESHOLD - MAX_RECENT_MESSAGES)
+
+    if to_summarize_count < min_to_summarize:
+        logger.info(f"Only {to_summarize_count} messages to summarize (need {min_to_summarize}+), skipping")
         return
 
     logger.info(f"Summarizing {to_summarize_count} oldest unsummarized messages")
@@ -256,7 +257,7 @@ async def maybe_summarize_old_messages():
     )
 
     rows = [d.to_dict() for d in docs]
-    if len(rows) < 10:
+    if len(rows) < min_to_summarize:
         return
 
     # Build conversation excerpt

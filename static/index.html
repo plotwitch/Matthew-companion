@@ -715,9 +715,9 @@
   <main class="main">
     <header class="top-bar">
       <div class="controls">
-        <button class="ctrl-btn" id="mode-text-btn" onclick="toggleMode('texting')">📱 Text</button>
-        <button class="ctrl-btn" id="mode-voice-btn" onclick="toggleMode('voice')">📺 Voice</button>
-        <button class="ctrl-btn" id="screen-toggle" onclick="toggleScreen()">🖥 Screen</button>
+        <button class="ctrl-btn" id="mode-text-btn" onclick="toggleMode('texting')" aria-label="Toggle text mode" title="Toggle text mode">📱 Text</button>
+        <button class="ctrl-btn" id="mode-voice-btn" onclick="toggleMode('voice')" aria-label="Toggle voice mode" title="Toggle voice mode">📺 Voice</button>
+        <button class="ctrl-btn" id="screen-toggle" onclick="toggleScreen()" aria-label="Toggle screen sharing" title="Toggle screen sharing">🖥 Screen</button>
       </div>
       <span class="mode-indicator" id="mode-indicator">RP MODE</span>
     </header>
@@ -747,9 +747,10 @@
             placeholder="Speak to Matthew..."
             onkeydown="handleKeyDown(event)"
             oninput="autoResize(this)"
+            aria-label="Chat input message"
           ></textarea>
-          <button class="input-btn" id="mic-btn" onclick="toggleMic()" style="display:none" title="Voice input">🎙</button>
-          <button class="send-btn" id="send-btn" onclick="handleSend()">➤</button>
+          <button class="input-btn" id="mic-btn" onclick="toggleMic()" style="display:none" aria-label="Voice input" title="Voice input">🎙</button>
+          <button class="send-btn" id="send-btn" onclick="handleSend()" aria-label="Send message" title="Send message">➤</button>
         </div>
       </div>
     </div>
@@ -1181,17 +1182,23 @@
           const heartBtn = document.createElement('button');
           heartBtn.className = 'action-btn' + (msg.is_liked ? ' liked' : '');
           heartBtn.textContent = msg.is_liked ? '❤️' : '🤍';
+          heartBtn.setAttribute('aria-label', msg.is_liked ? 'Unlike message' : 'Like message');
+          heartBtn.title = msg.is_liked ? 'Unlike message' : 'Like message';
           heartBtn.onclick = () => toggleLike(msg.id, msg.is_liked);
 
           // Pencil
           const editBtn = document.createElement('button');
           editBtn.className = 'action-btn';
           editBtn.textContent = '✏️';
+          editBtn.setAttribute('aria-label', 'Edit message');
+          editBtn.title = 'Edit message';
           editBtn.onclick = () => startEdit(msg.id);
 
           // Tag selector
           const tagSel = document.createElement('select');
           tagSel.className = 'tag-select';
+          tagSel.setAttribute('aria-label', 'Select message tag');
+          tagSel.title = 'Select message tag';
           tagSel.innerHTML = '<option value="">tag...</option>' +
             goldenTags.map(t => '<option value="' + t + '"' + (msg.tag === t ? ' selected' : '') + '>' + t + '</option>').join('');
           tagSel.onchange = () => tagMessage(msg.id, tagSel.value, msg.is_liked);
