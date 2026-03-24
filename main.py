@@ -5,6 +5,7 @@ Orchestrates: prompts, memory, vision, and voice modules.
 """
 
 import logging
+import asyncio
 from pathlib import Path
 from contextlib import asynccontextmanager
 from typing import Optional
@@ -319,7 +320,7 @@ async def edit(msg_id: str, req: EditRequest):
 @app.delete("/api/messages")
 async def delete_messages():
     """Clear all messages (keeps summaries and facts)."""
-    clear_messages()
+    await asyncio.to_thread(clear_messages)
     return {"status": "cleared"}
 
 # ---------------------------------------------------------------------------
