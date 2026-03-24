@@ -825,8 +825,8 @@
         <div class="settings-group">
           <label>Service Status</label>
           <div class="settings-row">
-            <span>Claude (Persona)</span>
-            <span class="health-indicator" id="health-claude"><span class="health-dot fail"></span> <span>Checking...</span></span>
+            <span>LLM (Persona)</span>
+            <span class="health-indicator" id="health-llm"><span class="health-dot fail"></span> <span>Checking...</span></span>
           </div>
           <div class="settings-row">
             <span>Gemini (Vision)</span>
@@ -1497,7 +1497,7 @@
       // Status dot
       const dot = document.getElementById('status-dot');
       const statusText = document.getElementById('status-text');
-      if (data.claude_configured) {
+      if (data.llm_configured) {
         dot.classList.add('online');
         statusText.textContent = 'Online';
       } else {
@@ -1508,13 +1508,13 @@
       // Sidebar footer
       const footer = document.getElementById('health-footer');
       footer.innerHTML =
-        '<span class="' + (data.claude_configured ? 'health-ok' : 'health-fail') + '">Claude: ' + (data.claude_configured ? '✓' : '✗') + '</span> ' +
-        (data.claude_model || '') + '<br>' +
+        '<span class="' + (data.llm_configured ? 'health-ok' : 'health-fail') + '">LLM: ' + (data.llm_configured ? '✓' : '✗') + '</span> ' +
+        (data.llm_model || '') + '<br>' +
         '<span class="' + (data.gemini_configured ? 'health-ok' : 'health-fail') + '">Gemini: ' + (data.gemini_configured ? '✓' : '✗') + '</span><br>' +
         '<span class="' + (data.elevenlabs_configured ? 'health-ok' : 'health-fail') + '">Voice: ' + (data.elevenlabs_configured ? '✓' : '✗') + '</span>';
 
       // Settings panel health indicators
-      setHealthDot('health-claude', data.claude_configured, data.claude_model || 'Unknown');
+      setHealthDot('health-llm', data.llm_configured, data.llm_model || 'Unknown');
       setHealthDot('health-gemini', data.gemini_configured, data.gemini_configured ? 'Active' : 'Not configured');
       setHealthDot('health-voice', data.elevenlabs_configured, data.elevenlabs_configured ? 'Active' : 'Not configured');
       document.getElementById('health-version').textContent = data.version || '--';
