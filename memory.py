@@ -240,8 +240,10 @@ async def maybe_summarize_old_messages():
 
     # Get oldest unsummarized messages (keep recent ones raw)
     to_summarize_count = count - MAX_RECENT_MESSAGES
-    if to_summarize_count < 10:
-        logger.info(f"Only {to_summarize_count} messages to summarize (need 10+), skipping")
+    min_to_summarize = max(1, SUMMARY_THRESHOLD - MAX_RECENT_MESSAGES)
+
+    if to_summarize_count < min_to_summarize:
+        logger.info(f"Only {to_summarize_count} messages to summarize (need {min_to_summarize}+), skipping")
         return
 
     logger.info(f"Summarizing {to_summarize_count} oldest unsummarized messages")
@@ -256,7 +258,7 @@ async def maybe_summarize_old_messages():
     )
 
     rows = [d.to_dict() for d in docs]
-    if len(rows) < 10:
+    if len(rows) < min_to_summarize:
         return
 
     # Build conversation excerpt
