@@ -214,6 +214,7 @@ def build_system_prompt(
     golden_responses: Optional[list[dict]] = None,
     memory_summaries: Optional[list[dict]] = None,
     user_facts: Optional[list[dict]] = None,
+    custom_override: Optional[str] = None,
 ) -> str:
     """
     Assemble the complete system prompt from all components.
@@ -228,6 +229,9 @@ def build_system_prompt(
     ]
 
     # Dynamic injections
+    if custom_override:
+        sections.append(f"<custom_directives>\n{custom_override}\n</custom_directives>")
+
     if golden_responses:
         sections.append(build_golden_block(golden_responses))
 

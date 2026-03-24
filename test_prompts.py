@@ -89,6 +89,14 @@ def test_build_system_prompt_injections():
     result = build_system_prompt(golden_responses=golden, user_facts=facts)
     assert "<golden_responses_for_imitation>" in result
     assert "<known_facts_about_tasha>" in result
+
+def test_build_system_prompt_custom_override():
+    override_text = "Always mention the weather."
+    result = build_system_prompt(custom_override=override_text)
+    assert "<custom_directives>" in result
+    assert override_text in result
+    assert "</custom_directives>" in result
+
 from prompts import build_memory_block
 
 def test_build_memory_block_empty():
