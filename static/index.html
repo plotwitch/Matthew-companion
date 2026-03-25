@@ -694,12 +694,12 @@
           <button class="spoon-btn" data-spoons="full" onclick="setSpoons('full')">🌕 Full</button>
           <button class="spoon-btn" data-spoons="half" onclick="setSpoons('half')">🌗 Half</button>
           <button class="spoon-btn" data-spoons="low" onclick="setSpoons('low')">🌑 Low</button>
-          <button class="spoon-btn" data-spoons="crisis" onclick="setSpoons('crisis')">🚨</button>
+          <button class="spoon-btn" data-spoons="crisis" onclick="setSpoons('crisis')" aria-label="Crisis energy level" title="Crisis energy level">🚨</button>
         </div>
       </div>
 
       <div>
-        <div class="section-label">Health Context</div>
+        <label for="health-context" class="section-label" style="display:block">Health Context</label>
         <textarea class="health-textarea" id="health-context" placeholder="Current health notes..."></textarea>
         <button class="save-btn-sm" onclick="saveHealthContext()">Save</button>
       </div>
@@ -772,8 +772,8 @@
           <div id="facts-list"><span style="font-size:0.7rem;color:var(--silver-faint)">Loading...</span></div>
           <div style="margin-top:0.75rem">
             <div class="add-fact-form">
-              <input type="text" id="fact-category" placeholder="Category" style="max-width:120px">
-              <input type="text" id="fact-text" placeholder="New fact...">
+              <input type="text" id="fact-category" placeholder="Category" style="max-width:120px" aria-label="Fact category">
+              <input type="text" id="fact-text" placeholder="New fact..." aria-label="New fact text">
               <button class="save-btn-sm" onclick="addFact()">Add</button>
             </div>
           </div>
@@ -797,7 +797,7 @@
 
         <!-- System Prompt -->
         <div class="settings-group">
-          <label>System Prompt Override</label>
+          <label for="system-prompt">System Prompt Override</label>
           <textarea class="prompt-textarea" id="system-prompt" placeholder="Custom system prompt..." maxlength="12000"></textarea>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.4rem">
             <span class="char-count" id="char-count">0 / 12,000</span>
