@@ -166,12 +166,12 @@ async def call_llm(system_prompt: str, messages: list[dict]) -> str:
             raise HTTPException(status_code=504, detail="LLM API timed out")
 
 # ---------------------------------------------------------------------------
-# Message Normalization (Claude requires alternating user/assistant roles)
+# Message Normalization (OpenRouter/GLM-5 structure rules)
 # ---------------------------------------------------------------------------
 
 def _merge_consecutive_roles(messages: list[dict]) -> list[dict]:
     """
-    Claude's API rejects consecutive messages from the same role.
+    Some LLM APIs reject consecutive messages from the same role.
     Merge consecutive same-role messages into one by joining with newlines.
     """
     if not messages:
@@ -195,7 +195,7 @@ async def chat(req: ChatRequest):
     1. Detect mode change
     2. Vision processing (Gemini) if image provided
     3. Build system prompt with all context
-    4. Call Claude for persona response
+    4. Call OpenRouter/GLM-5 for persona response
     5. Generate voice audio if enabled
     6. Trigger background memory summarization
     """
@@ -254,7 +254,7 @@ async def chat(req: ChatRequest):
         custom_override=custom_override,
     )
 
-    # 4. Get conversation history and call Claude
+    # 4. Get conversation history and call OpenRouter/GLM-5
     # The user message was already saved above, so get_recent_messages()
     # will include it. No need to append again.
     history = get_recent_messages()
