@@ -33,9 +33,13 @@ async def analyze_screen(image_base64: str) -> Optional[str]:
         logger.warning("Gemini API key not configured — vision disabled")
         return None
 
-    # Strip data URI prefix if present (browser sends "data:image/jpeg;base64,...")
+    # Extract mime type and strip data URI prefix if present (e.g., "data:image/png;base64,...")
+    mime_type = "image/jpeg"  # fallback default
     if image_base64.startswith("data:"):
-        image_base64 = image_base64.split(",", 1)[-1]
+        header, image_base64 = image_base64.split(",", 1)
+        # header looks like "data:image/png;base64"
+        if ";" in header:
+            mime_type = header.split(";", 1)[0].replace("data:", "")
 
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
@@ -43,10 +47,14 @@ async def analyze_screen(image_base64: str) -> Optional[str]:
     )
 
     payload = {
+        "systemInstruction": {
+            "parts": [
+                {"text": VISION_ANALYSIS_PROMPT}
+            ]
+        },
         "contents": [{
             "parts": [
-                {"text": VISION_ANALYSIS_PROMPT},
-                {"inline_data": {"mime_type": "image/jpeg", "data": image_base64}},
+                {"inline_data": {"mime_type": mime_type, "data": image_base64}},
             ]
         }],
         "generationConfig": {
