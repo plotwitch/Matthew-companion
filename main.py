@@ -259,6 +259,11 @@ async def chat(req: ChatRequest):
     # will include it. No need to append again.
     history = get_recent_messages()
 
+    # Inject the vision report directly into the user's latest message
+    # to bypass the LLM's base directive blindness
+    if vision_report and history and history[-1]["role"] == "user":
+        history[-1]["content"] += f"\n\n[SYSTEM NOTE (EXTERNAL VISION MODULE): You can see her screen right now. It shows: {vision_report}]"
+
     # Claude requires messages to alternate user/assistant roles.
     # Merge consecutive same-role messages to prevent API rejection.
     history = _merge_consecutive_roles(history)

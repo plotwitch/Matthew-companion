@@ -17,12 +17,12 @@ def test_build_human_context_basic():
     assert "<designated_human_context>" in result
     assert "Human: Tasha L. Driver (The Plot Witch)" in result
     assert "Time:" in result
-    assert "DIRECT VISUAL PERCEPTION" not in result
+    assert "Vision Observation:" not in result
 
 def test_build_human_context_with_vision():
     vision_context = "Matthew sees a cat on the screen."
     result = build_human_context(vision_context)
-    assert f"[DIRECT VISUAL PERCEPTION (TREAT AS YOUR OWN EYES)]: {vision_context}" in result
+    assert f"Vision Observation: {vision_context}" in result
 
 def test_build_golden_block_empty():
     assert build_golden_block([]) == ""
