@@ -264,6 +264,7 @@ async def chat(req: ChatRequest):
     if vision_report and history and history[-1]["role"] == "user":
         history[-1]["content"] += f"\n\n[SYSTEM NOTE (EXTERNAL VISION MODULE): You can see her screen right now. It shows: {vision_report}]"
 
+    # Claude requires messages to alternate user/assistant roles.
     # Merge consecutive same-role messages to prevent API rejection.
     history = _merge_consecutive_roles(history)
 
@@ -302,12 +303,12 @@ async def chat(req: ChatRequest):
 # ---------------------------------------------------------------------------
 
 @app.get("/api/messages")
-async def get_messages(limit: int = 50):
+def get_messages(limit: int = 50):
     """Get recent conversation history with full metadata."""
     return get_message_history(limit)
 
 @app.post("/api/message/{msg_id}/rate")
-async def rate(msg_id: str, req: RateRequest):
+def rate(msg_id: str, req: RateRequest):
     """Like/unlike a message. Optionally tag for golden response categorization."""
     try:
         rate_message(msg_id, req.liked, req.tag)
@@ -316,7 +317,7 @@ async def rate(msg_id: str, req: RateRequest):
         raise HTTPException(status_code=400, detail=str(e))
 
 @app.post("/api/message/{msg_id}/edit")
-async def edit(msg_id: str, req: EditRequest):
+def edit(msg_id: str, req: EditRequest):
     """Edit a message (auto-likes it). Optionally tag for golden responses."""
     try:
         edit_message(msg_id, req.content, req.tag)
@@ -325,9 +326,10 @@ async def edit(msg_id: str, req: EditRequest):
         raise HTTPException(status_code=400, detail=str(e))
 
 @app.delete("/api/messages")
-async def delete_messages():
+def delete_messages():
     """Clear all messages (keeps summaries and facts)."""
-    await asyncio.to_thread(clear_messages)
+    # Changed from await asyncio.to_thread to synchronous call since route is now def
+    clear_messages()
     return {"status": "cleared"}
 
 # ---------------------------------------------------------------------------
@@ -335,23 +337,23 @@ async def delete_messages():
 # ---------------------------------------------------------------------------
 
 @app.get("/api/memory/summaries")
-async def get_summaries():
+def get_summaries():
     """Get memory summaries."""
     return get_memory_summaries(limit=20)
 
 @app.get("/api/memory/facts")
-async def get_facts():
+def get_facts():
     """Get stored user facts."""
     return get_user_facts()
 
 @app.post("/api/memory/facts")
-async def add_fact(fact: UserFactCreate):
+def add_fact(fact: UserFactCreate):
     """Manually add a user fact."""
     save_user_fact(fact.category, fact.fact)
     return {"status": "ok"}
 
 @app.get("/api/memory/golden")
-async def get_golden(tag: Optional[str] = None):
+def get_golden(tag: Optional[str] = None):
     """Get golden (liked) responses. Optionally filter by tag."""
     try:
         result = get_golden_responses(tag_filter=tag)
@@ -366,13 +368,13 @@ async def get_golden(tag: Optional[str] = None):
 # ---------------------------------------------------------------------------
 
 @app.get("/api/settings/prompt")
-async def get_prompt():
+def get_prompt():
     """Get current system prompt override (if any)."""
     custom = get_setting("system_prompt_override")
     return {"prompt": custom, "has_override": bool(custom)}
 
 @app.post("/api/settings/prompt")
-async def update_prompt(req: SystemPromptUpdate):
+def update_prompt(req: SystemPromptUpdate):
     """Save a system prompt override."""
     if len(req.prompt) > MAX_SYSTEM_PROMPT_CHARS:
         raise HTTPException(
@@ -383,7 +385,7 @@ async def update_prompt(req: SystemPromptUpdate):
     return {"status": "ok", "char_count": len(req.prompt)}
 
 @app.get("/api/settings/voice")
-async def get_voice_settings():
+def get_voice_settings():
     """Get current voice configuration status."""
     from config import FISH_AUDIO_API_KEY, FISH_AUDIO_VOICE_ID
     return {
@@ -392,12 +394,12 @@ async def get_voice_settings():
     }
 
 @app.get("/api/settings/mode")
-async def get_mode():
+def get_mode():
     """Get current conversation mode."""
     return {"mode": get_current_mode()}
 
 @app.post("/api/settings/mode")
-async def set_mode(mode: str = Body(..., embed=True)):
+def set_mode(mode: str = Body(..., embed=True)):
     """Set conversation mode."""
     if mode not in VALID_MODES:
         raise HTTPException(400, f"Invalid mode. Use: {VALID_MODES}")
@@ -405,7 +407,7 @@ async def set_mode(mode: str = Body(..., embed=True)):
     return {"mode": get_current_mode()}
 
 @app.get("/api/settings/tags")
-async def get_tags():
+def get_tags():
     """Get available golden response tags."""
     return {"tags": list(GOLDEN_TAGS)}
 
@@ -414,7 +416,7 @@ async def get_tags():
 # ---------------------------------------------------------------------------
 
 @app.get("/api/health")
-async def health():
+def health():
     """Health check endpoint for Railway/Cloud Run."""
     from config import GEMINI_API_KEY, FISH_AUDIO_API_KEY, FISH_AUDIO_VOICE_ID
     return {
@@ -434,7 +436,7 @@ async def health():
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.get("/")
-async def serve_frontend():
+def serve_frontend():
     """Serve the chat UI from cache."""
     return HTMLResponse(app.state.index_html)
 

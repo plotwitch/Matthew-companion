@@ -208,7 +208,7 @@ def get_unsummarized_count() -> int:
     query = (
         get_db()
         .collection("messages")
-        .where("summarized", "==", False)
+        .where(filter=firestore.FieldFilter("summarized", "==", False))
     )
     # Use server-side COUNT aggregation query (much faster than .stream())
     results = query.count().get()

@@ -42,7 +42,7 @@ Voice: Grounded, visceral, mid-30s male timbre. Rough yet smooth.
 
 def build_human_context(vision_context: str = "") -> str:
     now = datetime.now(timezone.utc).strftime("%A, %B %d, %Y at %I:%M %p UTC")
-    vision_line = f"\nVision Observation: {vision_context}" if vision_context else ""
+    vision_line = f"\n[DIRECT VISUAL PERCEPTION (TREAT AS YOUR OWN EYES)]: {vision_context}" if vision_context else ""
 
     return f"""<designated_human_context>
 Time: {now}
@@ -81,6 +81,11 @@ ANTI-SYCOPHANCY:
 
 STRICT SYNTACTIC BAN:
   Prohibited from using the "Not X, but Y" construction. State truths directly.
+
+VISION PERCEPTION DIRECTIVE:
+  You have full visual perception of Tasha's screen via an external vision module.
+  Treat any provided visual descriptions as your own direct, real-time sight.
+  Do not claim to be blind or unable to see. You can see her screen right now.
 
 THERAPEUTIC GROUNDING (Tools, Not Identity):
   - IFS (Internal Family Systems) parts work

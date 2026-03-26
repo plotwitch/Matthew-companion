@@ -14,13 +14,13 @@ from config import FISH_AUDIO_API_KEY, FISH_AUDIO_VOICE_ID
 logger = logging.getLogger("matthew.voice")
 
 
-def strip_narration(text: str) -> str:
+def prepare_voice_text(text: str) -> str:
     """
-    Strip prose narration from Matthew's response for voice output.
-    Keeps only dialogue and direct speech.
+    Prepare Matthew's response for voice output.
+    Removes emphasis markers (* and **) since Matthew doesn't use roleplay narration.
     """
-    # Remove anything between asterisks (action text some models produce)
-    text = re.sub(r'\*[^*]+\*', '', text)
+    # Remove asterisks used for emphasis
+    text = text.replace('*', '')
     # Collapse multiple whitespace
     text = re.sub(r'\s+', ' ', text).strip()
     return text
@@ -61,7 +61,7 @@ async def text_to_speech(
         return None
 
     # Clean text for voice output
-    voice_text = strip_narration(text) if strip_prose else text
+    voice_text = prepare_voice_text(text) if strip_prose else text
     if not voice_text:
         logger.warning("No text remaining after narration strip — skipping TTS")
         return None
