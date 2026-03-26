@@ -16,11 +16,11 @@ logger = logging.getLogger("matthew.vision")
 
 # The prompt Gemini uses to analyze screen captures
 VISION_ANALYSIS_PROMPT = (
-    "Analyze this screen/image for Tasha (The Plot Witch). "
-    "What is she working on? Describe visual details, text on screen, "
-    "and emotional context. Respond as an internal observation for Matthew — "
-    "concise, specific, and useful for conversation context. "
-    "Focus on what she might want to talk about or what she might need help with."
+    "Analyze this screen/image thoroughly for Tasha (The Plot Witch). "
+    "What is she working on? Provide a highly detailed, comprehensive description "
+    "of all visible elements, text on the screen, UI structure, and emotional context. "
+    "Respond as an internal observation for Matthew — specific, granular, and highly useful "
+    "for conversation context. Focus on what she might want to talk about or what she might need help with."
 )
 
 
@@ -50,7 +50,7 @@ async def analyze_screen(image_base64: str) -> Optional[str]:
             ]
         }],
         "generationConfig": {
-            "maxOutputTokens": 300,
+            "maxOutputTokens": 1000,
             "temperature": 0.4,
         },
     }
