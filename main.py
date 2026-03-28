@@ -213,7 +213,7 @@ async def chat(req: ChatRequest):
     current_mode = get_current_mode()
 
     # Save user message
-    save_message("user", req.message)
+    await asyncio.to_thread(save_message, "user", req.message)
 
     # 2. Vision processing
     vision_report = ""
@@ -226,24 +226,38 @@ async def chat(req: ChatRequest):
             logger.warning("Vision: Gemini returned no analysis")
 
     # 3. Build system prompt with all injections (graceful fallbacks)
-    golden = []
-    summaries = []
-    facts = []
-    try:
-        golden = get_golden_responses()
-        logger.info(f"Golden responses for prompt: {len(golden)} items")
-    except Exception as e:
-        logger.error(f"Golden responses FAILED during chat: {type(e).__name__}: {e}", exc_info=True)
-    try:
-        summaries = get_memory_summaries()
-    except Exception as e:
-        logger.warning(f"Memory summaries unavailable (non-fatal): {e}")
-    try:
-        facts = get_user_facts()
-    except Exception as e:
-        logger.warning(f"User facts unavailable (non-fatal): {e}")
+    def fetch_golden():
+        try:
+            g = get_golden_responses()
+            logger.info(f"Golden responses for prompt: {len(g)} items")
+            return g
+        except Exception as e:
+            logger.error(f"Golden responses FAILED during chat: {type(e).__name__}: {e}", exc_info=True)
+            return []
 
-    custom_override = get_setting("system_prompt_override")
+    def fetch_summaries():
+        try:
+            return get_memory_summaries()
+        except Exception as e:
+            logger.warning(f"Memory summaries unavailable (non-fatal): {e}")
+            return []
+
+    def fetch_facts():
+        try:
+            return get_user_facts()
+        except Exception as e:
+            logger.warning(f"User facts unavailable (non-fatal): {e}")
+            return []
+
+    def fetch_setting():
+        return get_setting("system_prompt_override")
+
+    golden, summaries, facts, custom_override = await asyncio.gather(
+        asyncio.to_thread(fetch_golden),
+        asyncio.to_thread(fetch_summaries),
+        asyncio.to_thread(fetch_facts),
+        asyncio.to_thread(fetch_setting)
+    )
 
     system_prompt = build_system_prompt(
         mode=current_mode,
@@ -257,7 +271,7 @@ async def chat(req: ChatRequest):
     # 4. Get conversation history and call OpenRouter/GLM-5
     # The user message was already saved above, so get_recent_messages()
     # will include it. No need to append again.
-    history = get_recent_messages()
+    history = await asyncio.to_thread(get_recent_messages)
 
     # Inject the vision report directly into the user's latest message
     # to bypass the LLM's base directive blindness
@@ -271,7 +285,7 @@ async def chat(req: ChatRequest):
     response_text = await call_llm(system_prompt, history)
 
     # Save assistant response
-    msg_id = save_message("assistant", response_text)
+    msg_id = await asyncio.to_thread(save_message, "assistant", response_text)
 
     # 5. Voice synthesis (non-fatal)
     audio_b64 = None
