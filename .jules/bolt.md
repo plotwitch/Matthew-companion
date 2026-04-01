@@ -5,3 +5,7 @@
 ## 2026-03-26 - Prevent event loop blocking in FastAPI endpoints with sync I/O
 **Learning:** In FastAPI, endpoints defined with `async def` execute directly on the main thread's event loop. If they contain synchronous blocking I/O (like calling blocking `google-cloud-firestore` operations), they will block the entire server from handling concurrent requests.
 **Action:** When an endpoint performs purely synchronous operations (e.g., synchronous DB calls), define it as a standard `def` instead of `async def`. FastAPI will then automatically execute it in a separate threadpool (`anyio.to_thread.run_sync`), keeping the main event loop non-blocking and responsive to concurrent requests.
+
+## 2026-03-26 - Running Independent Database Calls Concurrently
+**Learning:** Running multiple independent synchronous database calls (like fetching user facts, getting recent messages, and getting settings) sequentially in an `async def` route creates a waterfall effect that unnecessarily increases response latency, as each operation waits for the previous one to finish despite having no dependencies.
+**Action:** Always batch independent, I/O-bound synchronous calls in `async def` endpoints using `asyncio.to_thread` wrapped in `asyncio.create_task` (or `asyncio.gather`). This executes them concurrently in a thread pool, significantly reducing overall execution time and improving endpoint performance.

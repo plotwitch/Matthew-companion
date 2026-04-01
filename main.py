@@ -213,7 +213,7 @@ async def chat(req: ChatRequest):
     current_mode = get_current_mode()
 
     # Save user message
-    save_message("user", req.message)
+    await asyncio.to_thread(save_message, "user", req.message)
 
     # 2. Vision processing
     vision_report = ""
@@ -229,21 +229,29 @@ async def chat(req: ChatRequest):
     golden = []
     summaries = []
     facts = []
+
+    # ⚡ Bolt: Execute independent DB reads concurrently to reduce latency
+    golden_task = asyncio.create_task(asyncio.to_thread(get_golden_responses))
+    summaries_task = asyncio.create_task(asyncio.to_thread(get_memory_summaries))
+    facts_task = asyncio.create_task(asyncio.to_thread(get_user_facts))
+    override_task = asyncio.create_task(asyncio.to_thread(get_setting, "system_prompt_override"))
+    history_task = asyncio.create_task(asyncio.to_thread(get_recent_messages))
+
     try:
-        golden = get_golden_responses()
+        golden = await golden_task
         logger.info(f"Golden responses for prompt: {len(golden)} items")
     except Exception as e:
         logger.error(f"Golden responses FAILED during chat: {type(e).__name__}: {e}", exc_info=True)
     try:
-        summaries = get_memory_summaries()
+        summaries = await summaries_task
     except Exception as e:
         logger.warning(f"Memory summaries unavailable (non-fatal): {e}")
     try:
-        facts = get_user_facts()
+        facts = await facts_task
     except Exception as e:
         logger.warning(f"User facts unavailable (non-fatal): {e}")
 
-    custom_override = get_setting("system_prompt_override")
+    custom_override = await override_task
 
     system_prompt = build_system_prompt(
         mode=current_mode,
@@ -257,7 +265,7 @@ async def chat(req: ChatRequest):
     # 4. Get conversation history and call OpenRouter/GLM-5
     # The user message was already saved above, so get_recent_messages()
     # will include it. No need to append again.
-    history = get_recent_messages()
+    history = await history_task
 
     # Inject the vision report directly into the user's latest message
     # to bypass the LLM's base directive blindness
@@ -271,7 +279,7 @@ async def chat(req: ChatRequest):
     response_text = await call_llm(system_prompt, history)
 
     # Save assistant response
-    msg_id = save_message("assistant", response_text)
+    msg_id = await asyncio.to_thread(save_message, "assistant", response_text)
 
     # 5. Voice synthesis (non-fatal)
     audio_b64 = None
