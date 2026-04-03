@@ -243,6 +243,10 @@ async def chat(req: ChatRequest):
             logger.warning("Vision: Gemini returned no analysis")
 
     # 3. Build system prompt with all injections (graceful fallbacks)
+    # Run independent database fetches concurrently to minimize latency
+    async def fetch_golden():
+        try:
+            res = await asyncio.to_thread(get_golden_responses)
     def fetch_golden():
         try:
             g = get_golden_responses()
@@ -254,6 +258,17 @@ async def chat(req: ChatRequest):
         except Exception as e:
             logger.error(f"Golden responses FAILED during chat: {type(e).__name__}: {e}", exc_info=True)
             return []
+
+    async def fetch_summaries():
+        try:
+            return await asyncio.to_thread(get_memory_summaries)
+        except Exception as e:
+            logger.warning(f"Memory summaries unavailable (non-fatal): {e}")
+            return []
+
+    async def fetch_facts():
+        try:
+            return await asyncio.to_thread(get_user_facts)
 
     def fetch_summaries():
         try:
@@ -269,6 +284,10 @@ async def chat(req: ChatRequest):
             logger.warning(f"User facts unavailable (non-fatal): {e}")
             return []
 
+    golden, summaries, facts, custom_override = await asyncio.gather(
+        fetch_golden(),
+        fetch_summaries(),
+        fetch_facts(),
     def fetch_setting():
         return get_setting("system_prompt_override")
 
@@ -307,6 +326,7 @@ async def chat(req: ChatRequest):
 
     response_text = await call_llm(system_prompt, history)
 
+    # Save assistant response
     # Save assistant response (run sync DB call in thread to avoid blocking event loop)
     msg_id = await asyncio.to_thread(save_message, "assistant", response_text)
 
