@@ -244,8 +244,28 @@ async def chat(req: ChatRequest):
             logger.warning("Vision: Gemini returned no analysis")
 
     # 3. Build system prompt with all injections (graceful fallbacks)
+    golden_task = asyncio.to_thread(get_golden_responses)
+    summaries_task = asyncio.to_thread(get_memory_summaries)
+    facts_task = asyncio.to_thread(get_user_facts)
+    setting_task = asyncio.to_thread(get_setting, "system_prompt_override")
+
+    golden_res, summaries_res, facts_res, setting_res = await asyncio.gather(
+        golden_task, summaries_task, facts_task, setting_task, return_exceptions=True
+    )
+
     golden = []
+    if isinstance(golden_res, Exception):
+        logger.error(f"Golden responses FAILED during chat: {type(golden_res).__name__}: {golden_res}", exc_info=golden_res)
+    else:
+        golden = golden_res
+        logger.info(f"Golden responses for prompt: {len(golden)} items")
+
     summaries = []
+    if isinstance(summaries_res, Exception):
+        logger.warning(f"Memory summaries unavailable (non-fatal): {summaries_res}")
+    else:
+        summaries = summaries_res
+
     facts = []
 
     def _get_golden_safe():
