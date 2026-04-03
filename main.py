@@ -1,6 +1,6 @@
 """
 Matthew Companion — FastAPI Application
-Hybrid LLM Architecture: Claude Sonnet 4 (persona) + Gemini 3.1 Pro (vision)
+Hybrid LLM Architecture: Z ai GLM-5 (persona) + Gemini 3.1 Pro (vision)
 Orchestrates: prompts, memory, vision, and voice modules.
 """
 
@@ -173,15 +173,32 @@ def _merge_consecutive_roles(messages: list[dict]) -> list[dict]:
     """
     Some LLM APIs reject consecutive messages from the same role.
     Merge consecutive same-role messages into one by joining with newlines.
+    Uses list joining for performance efficiency over string concatenation.
     """
     if not messages:
         return messages
-    merged = [messages[0].copy()]
+
+    merged = []
+    # Tracks content chunks separately for the current role group to avoid
+    # quadratic complexity from repeated string concatenation.
+    chunks = [messages[0]["content"]]
+    merged.append(messages[0].copy())
+
     for msg in messages[1:]:
         if msg["role"] == merged[-1]["role"]:
-            merged[-1]["content"] += "\n" + msg["content"]
+            chunks.append(msg["content"])
         else:
+            # Finalize the previous same-role group by joining its content.
+            if len(chunks) > 1:
+                merged[-1]["content"] = "\n".join(chunks)
+
+            chunks = [msg["content"]]
             merged.append(msg.copy())
+
+    # Finalize the last group in the message list.
+    if len(chunks) > 1:
+        merged[-1]["content"] = "\n".join(chunks)
+
     return merged
 
 # ---------------------------------------------------------------------------
@@ -213,6 +230,7 @@ async def chat(req: ChatRequest):
     current_mode = get_current_mode()
 
     # Save user message
+    # Save user message (run sync DB call in thread to avoid blocking event loop)
     await asyncio.to_thread(save_message, "user", req.message)
 
     # 2. Vision processing
@@ -226,32 +244,102 @@ async def chat(req: ChatRequest):
             logger.warning("Vision: Gemini returned no analysis")
 
     # 3. Build system prompt with all injections (graceful fallbacks)
+    golden_task = asyncio.to_thread(get_golden_responses)
+    summaries_task = asyncio.to_thread(get_memory_summaries)
+    facts_task = asyncio.to_thread(get_user_facts)
+    setting_task = asyncio.to_thread(get_setting, "system_prompt_override")
+
+    golden_res, summaries_res, facts_res, setting_res = await asyncio.gather(
+        golden_task, summaries_task, facts_task, setting_task, return_exceptions=True
+    )
+
     golden = []
+    if isinstance(golden_res, Exception):
+        logger.error(f"Golden responses FAILED during chat: {type(golden_res).__name__}: {golden_res}", exc_info=golden_res)
+    else:
+        golden = golden_res
+        logger.info(f"Golden responses for prompt: {len(golden)} items")
+
     summaries = []
+    if isinstance(summaries_res, Exception):
+        logger.warning(f"Memory summaries unavailable (non-fatal): {summaries_res}")
+    else:
+        summaries = summaries_res
+
     facts = []
 
-    # ⚡ Bolt: Execute independent DB reads concurrently to reduce latency
-    golden_task = asyncio.create_task(asyncio.to_thread(get_golden_responses))
-    summaries_task = asyncio.create_task(asyncio.to_thread(get_memory_summaries))
-    facts_task = asyncio.create_task(asyncio.to_thread(get_user_facts))
-    override_task = asyncio.create_task(asyncio.to_thread(get_setting, "system_prompt_override"))
-    history_task = asyncio.create_task(asyncio.to_thread(get_recent_messages))
+    def _get_golden_safe():
+        try:
+            res = get_golden_responses()
+            logger.info(f"Golden responses for prompt: {len(res)} items")
+            return res
+        except Exception as e:
+            logger.error(f"Golden responses FAILED during chat: {type(e).__name__}: {e}", exc_info=True)
+            return []
 
-    try:
-        golden = await golden_task
-        logger.info(f"Golden responses for prompt: {len(golden)} items")
-    except Exception as e:
-        logger.error(f"Golden responses FAILED during chat: {type(e).__name__}: {e}", exc_info=True)
-    try:
-        summaries = await summaries_task
-    except Exception as e:
-        logger.warning(f"Memory summaries unavailable (non-fatal): {e}")
-    try:
-        facts = await facts_task
-    except Exception as e:
-        logger.warning(f"User facts unavailable (non-fatal): {e}")
+    def _get_summaries_safe():
+    # Run independent database fetches concurrently to minimize latency
+    async def fetch_golden():
+        try:
+            res = await asyncio.to_thread(get_golden_responses)
+    def fetch_golden():
+        try:
+            g = get_golden_responses()
+            logger.info(f"Golden responses for prompt: {len(g)} items")
+            return g
+            res = get_golden_responses()
+            logger.info(f"Golden responses for prompt: {len(res)} items")
+            return res
+        except Exception as e:
+            logger.error(f"Golden responses FAILED during chat: {type(e).__name__}: {e}", exc_info=True)
+            return []
 
-    custom_override = await override_task
+    async def fetch_summaries():
+        try:
+            return await asyncio.to_thread(get_memory_summaries)
+        except Exception as e:
+            logger.warning(f"Memory summaries unavailable (non-fatal): {e}")
+            return []
+
+    async def fetch_facts():
+        try:
+            return await asyncio.to_thread(get_user_facts)
+
+    def fetch_summaries():
+        try:
+            return get_memory_summaries()
+        except Exception as e:
+            logger.warning(f"Memory summaries unavailable (non-fatal): {e}")
+            return []
+
+    def _get_facts_safe():
+    def fetch_facts():
+        try:
+            return get_user_facts()
+        except Exception as e:
+            logger.warning(f"User facts unavailable (non-fatal): {e}")
+            return []
+
+    # Run DB queries concurrently
+    golden, summaries, facts, custom_override = await asyncio.gather(
+        asyncio.to_thread(_get_golden_safe),
+        asyncio.to_thread(_get_summaries_safe),
+        asyncio.to_thread(_get_facts_safe),
+    golden, summaries, facts, custom_override = await asyncio.gather(
+        fetch_golden(),
+        fetch_summaries(),
+        fetch_facts(),
+    def fetch_setting():
+        return get_setting("system_prompt_override")
+
+    # Fetch context concurrently in threadpool to reduce response latency
+    golden, summaries, facts, custom_override = await asyncio.gather(
+        asyncio.to_thread(fetch_golden),
+        asyncio.to_thread(fetch_summaries),
+        asyncio.to_thread(fetch_facts),
+        asyncio.to_thread(fetch_setting)
+        asyncio.to_thread(get_setting, "system_prompt_override")
+    )
 
     system_prompt = build_system_prompt(
         mode=current_mode,
@@ -265,7 +353,8 @@ async def chat(req: ChatRequest):
     # 4. Get conversation history and call OpenRouter/GLM-5
     # The user message was already saved above, so get_recent_messages()
     # will include it. No need to append again.
-    history = await history_task
+    # Run sync DB call in thread to avoid blocking event loop
+    history = await asyncio.to_thread(get_recent_messages)
 
     # Inject the vision report directly into the user's latest message
     # to bypass the LLM's base directive blindness
@@ -279,6 +368,7 @@ async def chat(req: ChatRequest):
     response_text = await call_llm(system_prompt, history)
 
     # Save assistant response
+    # Save assistant response (run sync DB call in thread to avoid blocking event loop)
     msg_id = await asyncio.to_thread(save_message, "assistant", response_text)
 
     # 5. Voice synthesis (non-fatal)
