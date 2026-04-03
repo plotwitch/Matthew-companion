@@ -1,6 +1,6 @@
 """
 Matthew Companion — FastAPI Application
-Hybrid LLM Architecture: Claude Sonnet 4 (persona) + Gemini 3.1 Pro (vision)
+Hybrid LLM Architecture: Z ai GLM-5 (persona) + Gemini 3.1 Pro (vision)
 Orchestrates: prompts, memory, vision, and voice modules.
 """
 
@@ -245,6 +245,9 @@ async def chat(req: ChatRequest):
     # 3. Build system prompt with all injections (graceful fallbacks)
     def fetch_golden():
         try:
+            g = get_golden_responses()
+            logger.info(f"Golden responses for prompt: {len(g)} items")
+            return g
             res = get_golden_responses()
             logger.info(f"Golden responses for prompt: {len(res)} items")
             return res
@@ -266,11 +269,15 @@ async def chat(req: ChatRequest):
             logger.warning(f"User facts unavailable (non-fatal): {e}")
             return []
 
+    def fetch_setting():
+        return get_setting("system_prompt_override")
+
     # Fetch context concurrently in threadpool to reduce response latency
     golden, summaries, facts, custom_override = await asyncio.gather(
         asyncio.to_thread(fetch_golden),
         asyncio.to_thread(fetch_summaries),
         asyncio.to_thread(fetch_facts),
+        asyncio.to_thread(fetch_setting)
         asyncio.to_thread(get_setting, "system_prompt_override")
     )
 
