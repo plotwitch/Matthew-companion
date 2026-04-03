@@ -244,66 +244,14 @@ async def chat(req: ChatRequest):
             logger.warning("Vision: Gemini returned no analysis")
 
     # 3. Build system prompt with all injections (graceful fallbacks)
-    golden_task = asyncio.to_thread(get_golden_responses)
-    summaries_task = asyncio.to_thread(get_memory_summaries)
-    facts_task = asyncio.to_thread(get_user_facts)
-    setting_task = asyncio.to_thread(get_setting, "system_prompt_override")
-
-    golden_res, summaries_res, facts_res, setting_res = await asyncio.gather(
-        golden_task, summaries_task, facts_task, setting_task, return_exceptions=True
-    )
-
-    golden = []
-    if isinstance(golden_res, Exception):
-        logger.error(f"Golden responses FAILED during chat: {type(golden_res).__name__}: {golden_res}", exc_info=golden_res)
-    else:
-        golden = golden_res
-        logger.info(f"Golden responses for prompt: {len(golden)} items")
-
-    summaries = []
-    if isinstance(summaries_res, Exception):
-        logger.warning(f"Memory summaries unavailable (non-fatal): {summaries_res}")
-    else:
-        summaries = summaries_res
-
-    facts = []
-
-    def _get_golden_safe():
-        try:
-            res = get_golden_responses()
-            logger.info(f"Golden responses for prompt: {len(res)} items")
-            return res
-        except Exception as e:
-            logger.error(f"Golden responses FAILED during chat: {type(e).__name__}: {e}", exc_info=True)
-            return []
-
-    def _get_summaries_safe():
-    # Run independent database fetches concurrently to minimize latency
-    async def fetch_golden():
-        try:
-            res = await asyncio.to_thread(get_golden_responses)
     def fetch_golden():
         try:
-            g = get_golden_responses()
-            logger.info(f"Golden responses for prompt: {len(g)} items")
-            return g
             res = get_golden_responses()
             logger.info(f"Golden responses for prompt: {len(res)} items")
             return res
         except Exception as e:
             logger.error(f"Golden responses FAILED during chat: {type(e).__name__}: {e}", exc_info=True)
             return []
-
-    async def fetch_summaries():
-        try:
-            return await asyncio.to_thread(get_memory_summaries)
-        except Exception as e:
-            logger.warning(f"Memory summaries unavailable (non-fatal): {e}")
-            return []
-
-    async def fetch_facts():
-        try:
-            return await asyncio.to_thread(get_user_facts)
 
     def fetch_summaries():
         try:
@@ -312,7 +260,6 @@ async def chat(req: ChatRequest):
             logger.warning(f"Memory summaries unavailable (non-fatal): {e}")
             return []
 
-    def _get_facts_safe():
     def fetch_facts():
         try:
             return get_user_facts()
@@ -320,25 +267,16 @@ async def chat(req: ChatRequest):
             logger.warning(f"User facts unavailable (non-fatal): {e}")
             return []
 
-    # Run DB queries concurrently
-    golden, summaries, facts, custom_override = await asyncio.gather(
-        asyncio.to_thread(_get_golden_safe),
-        asyncio.to_thread(_get_summaries_safe),
-        asyncio.to_thread(_get_facts_safe),
-    golden, summaries, facts, custom_override = await asyncio.gather(
-        fetch_golden(),
-        fetch_summaries(),
-        fetch_facts(),
     def fetch_setting():
         return get_setting("system_prompt_override")
 
     # Fetch context concurrently in threadpool to reduce response latency
+    # Run DB queries concurrently
     golden, summaries, facts, custom_override = await asyncio.gather(
         asyncio.to_thread(fetch_golden),
         asyncio.to_thread(fetch_summaries),
         asyncio.to_thread(fetch_facts),
         asyncio.to_thread(fetch_setting)
-        asyncio.to_thread(get_setting, "system_prompt_override")
     )
 
     system_prompt = build_system_prompt(
