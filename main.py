@@ -1,6 +1,6 @@
 """
 Matthew Companion — FastAPI Application
-Hybrid LLM Architecture: Claude Sonnet 4 (persona) + Gemini 3.1 Pro (vision)
+Hybrid LLM Architecture: Z ai GLM-5 (persona) + Gemini 3.1 Pro (vision)
 Orchestrates: prompts, memory, vision, and voice modules.
 """
 
@@ -173,15 +173,32 @@ def _merge_consecutive_roles(messages: list[dict]) -> list[dict]:
     """
     Some LLM APIs reject consecutive messages from the same role.
     Merge consecutive same-role messages into one by joining with newlines.
+    Uses list joining for performance efficiency over string concatenation.
     """
     if not messages:
         return messages
-    merged = [messages[0].copy()]
+
+    merged = []
+    # Tracks content chunks separately for the current role group to avoid
+    # quadratic complexity from repeated string concatenation.
+    chunks = [messages[0]["content"]]
+    merged.append(messages[0].copy())
+
     for msg in messages[1:]:
         if msg["role"] == merged[-1]["role"]:
-            merged[-1]["content"] += "\n" + msg["content"]
+            chunks.append(msg["content"])
         else:
+            # Finalize the previous same-role group by joining its content.
+            if len(chunks) > 1:
+                merged[-1]["content"] = "\n".join(chunks)
+
+            chunks = [msg["content"]]
             merged.append(msg.copy())
+
+    # Finalize the last group in the message list.
+    if len(chunks) > 1:
+        merged[-1]["content"] = "\n".join(chunks)
+
     return merged
 
 # ---------------------------------------------------------------------------
@@ -212,7 +229,7 @@ async def chat(req: ChatRequest):
 
     current_mode = get_current_mode()
 
-    # Save user message (non-blocking)
+    # Save user message (run sync DB call in thread to avoid blocking event loop)
     await asyncio.to_thread(save_message, "user", req.message)
 
     # 2. Vision processing
@@ -230,6 +247,12 @@ async def chat(req: ChatRequest):
     async def fetch_golden():
         try:
             res = await asyncio.to_thread(get_golden_responses)
+    def fetch_golden():
+        try:
+            g = get_golden_responses()
+            logger.info(f"Golden responses for prompt: {len(g)} items")
+            return g
+            res = get_golden_responses()
             logger.info(f"Golden responses for prompt: {len(res)} items")
             return res
         except Exception as e:
@@ -246,6 +269,17 @@ async def chat(req: ChatRequest):
     async def fetch_facts():
         try:
             return await asyncio.to_thread(get_user_facts)
+
+    def fetch_summaries():
+        try:
+            return get_memory_summaries()
+        except Exception as e:
+            logger.warning(f"Memory summaries unavailable (non-fatal): {e}")
+            return []
+
+    def fetch_facts():
+        try:
+            return get_user_facts()
         except Exception as e:
             logger.warning(f"User facts unavailable (non-fatal): {e}")
             return []
@@ -254,6 +288,15 @@ async def chat(req: ChatRequest):
         fetch_golden(),
         fetch_summaries(),
         fetch_facts(),
+    def fetch_setting():
+        return get_setting("system_prompt_override")
+
+    # Fetch context concurrently in threadpool to reduce response latency
+    golden, summaries, facts, custom_override = await asyncio.gather(
+        asyncio.to_thread(fetch_golden),
+        asyncio.to_thread(fetch_summaries),
+        asyncio.to_thread(fetch_facts),
+        asyncio.to_thread(fetch_setting)
         asyncio.to_thread(get_setting, "system_prompt_override")
     )
 
@@ -269,6 +312,7 @@ async def chat(req: ChatRequest):
     # 4. Get conversation history and call OpenRouter/GLM-5
     # The user message was already saved above, so get_recent_messages()
     # will include it. No need to append again.
+    # Run sync DB call in thread to avoid blocking event loop
     history = await asyncio.to_thread(get_recent_messages)
 
     # Inject the vision report directly into the user's latest message
@@ -283,6 +327,7 @@ async def chat(req: ChatRequest):
     response_text = await call_llm(system_prompt, history)
 
     # Save assistant response
+    # Save assistant response (run sync DB call in thread to avoid blocking event loop)
     msg_id = await asyncio.to_thread(save_message, "assistant", response_text)
 
     # 5. Voice synthesis (non-fatal)
