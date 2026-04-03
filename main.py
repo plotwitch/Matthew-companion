@@ -229,6 +229,7 @@ async def chat(req: ChatRequest):
 
     current_mode = get_current_mode()
 
+    # Save user message
     # Save user message (run sync DB call in thread to avoid blocking event loop)
     await asyncio.to_thread(save_message, "user", req.message)
 
@@ -243,6 +244,20 @@ async def chat(req: ChatRequest):
             logger.warning("Vision: Gemini returned no analysis")
 
     # 3. Build system prompt with all injections (graceful fallbacks)
+    golden = []
+    summaries = []
+    facts = []
+
+    def _get_golden_safe():
+        try:
+            res = get_golden_responses()
+            logger.info(f"Golden responses for prompt: {len(res)} items")
+            return res
+        except Exception as e:
+            logger.error(f"Golden responses FAILED during chat: {type(e).__name__}: {e}", exc_info=True)
+            return []
+
+    def _get_summaries_safe():
     # Run independent database fetches concurrently to minimize latency
     async def fetch_golden():
         try:
@@ -277,6 +292,7 @@ async def chat(req: ChatRequest):
             logger.warning(f"Memory summaries unavailable (non-fatal): {e}")
             return []
 
+    def _get_facts_safe():
     def fetch_facts():
         try:
             return get_user_facts()
@@ -284,6 +300,11 @@ async def chat(req: ChatRequest):
             logger.warning(f"User facts unavailable (non-fatal): {e}")
             return []
 
+    # Run DB queries concurrently
+    golden, summaries, facts, custom_override = await asyncio.gather(
+        asyncio.to_thread(_get_golden_safe),
+        asyncio.to_thread(_get_summaries_safe),
+        asyncio.to_thread(_get_facts_safe),
     golden, summaries, facts, custom_override = await asyncio.gather(
         fetch_golden(),
         fetch_summaries(),
