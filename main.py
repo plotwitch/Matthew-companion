@@ -173,15 +173,32 @@ def _merge_consecutive_roles(messages: list[dict]) -> list[dict]:
     """
     Some LLM APIs reject consecutive messages from the same role.
     Merge consecutive same-role messages into one by joining with newlines.
+    Uses list joining for performance efficiency over string concatenation.
     """
     if not messages:
         return messages
-    merged = [messages[0].copy()]
+
+    merged = []
+    # Tracks content chunks separately for the current role group to avoid
+    # quadratic complexity from repeated string concatenation.
+    chunks = [messages[0]["content"]]
+    merged.append(messages[0].copy())
+
     for msg in messages[1:]:
         if msg["role"] == merged[-1]["role"]:
-            merged[-1]["content"] += "\n" + msg["content"]
+            chunks.append(msg["content"])
         else:
+            # Finalize the previous same-role group by joining its content.
+            if len(chunks) > 1:
+                merged[-1]["content"] = "\n".join(chunks)
+
+            chunks = [msg["content"]]
             merged.append(msg.copy())
+
+    # Finalize the last group in the message list.
+    if len(chunks) > 1:
+        merged[-1]["content"] = "\n".join(chunks)
+
     return merged
 
 # ---------------------------------------------------------------------------
