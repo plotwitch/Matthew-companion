@@ -10,6 +10,7 @@ Firestore Collections:
   - settings: System prompt overrides and voice config
 """
 
+import asyncio
 import uuid
 import logging
 from datetime import datetime, timezone
@@ -232,7 +233,7 @@ async def maybe_summarize_old_messages():
     If unsummarized message count exceeds threshold, compress older ones
     into a summary using Claude. Preserves recent messages unsummarized.
     """
-    count = get_unsummarized_count()
+    count = await asyncio.to_thread(get_unsummarized_count)
     logger.info(f"Unsummarized message count: {count}, threshold: {SUMMARY_THRESHOLD}")
     if count < SUMMARY_THRESHOLD:
         return
@@ -247,14 +248,17 @@ async def maybe_summarize_old_messages():
 
     logger.info(f"Summarizing {to_summarize_count} oldest unsummarized messages")
 
-    docs = (
-        get_db()
-        .collection("messages")
-        .where("summarized", "==", False)
-        .order_by("timestamp")
-        .limit(to_summarize_count)
-        .get()
-    )
+    def _fetch_unsummarized():
+        return (
+            get_db()
+            .collection("messages")
+            .where("summarized", "==", False)
+            .order_by("timestamp")
+            .limit(to_summarize_count)
+            .get()
+        )
+
+    docs = await asyncio.to_thread(_fetch_unsummarized)
 
     rows = [d.to_dict() for d in docs]
     if len(rows) < min_to_summarize:
@@ -276,22 +280,26 @@ async def maybe_summarize_old_messages():
 
     # Save summary
     summary_id = str(uuid.uuid4())
-    get_db().collection("memory_summaries").document(summary_id).set({
-        "id": summary_id,
-        "summary": summary,
-        "period_start": period_start,
-        "period_end": period_end,
-        "message_count": len(rows),
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "tag": None,  # Can be manually tagged later
-    })
 
-    # Mark messages as summarized (batch write for efficiency)
-    batch = get_db().batch()
-    for row in rows:
-        ref = get_db().collection("messages").document(row["id"])
-        batch.update(ref, {"summarized": True})
-    batch.commit()
+    def _save_summary_and_update_messages():
+        get_db().collection("memory_summaries").document(summary_id).set({
+            "id": summary_id,
+            "summary": summary,
+            "period_start": period_start,
+            "period_end": period_end,
+            "message_count": len(rows),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "tag": None,  # Can be manually tagged later
+        })
+
+        # Mark messages as summarized (batch write for efficiency)
+        batch = get_db().batch()
+        for row in rows:
+            ref = get_db().collection("messages").document(row["id"])
+            batch.update(ref, {"summarized": True})
+        batch.commit()
+
+    await asyncio.to_thread(_save_summary_and_update_messages)
 
     logger.info(f"Summarized {len(rows)} messages into summary {summary_id}")
 

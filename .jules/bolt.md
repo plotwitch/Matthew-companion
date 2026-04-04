@@ -9,3 +9,7 @@
 ## 2024-05-24 - Async Firestore Fetch Optimization
 **Learning:** Multiple synchronous database calls to Firestore in FastAPI's async context can significantly block the event loop and degrade performance. While individual synchronous calls can be offloaded, sequential offloading still incurs additive latency.
 **Action:** When performing independent DB reads (e.g., fetching configs, summaries, and golden examples for prompt building), group them into functions and execute them concurrently using `await asyncio.gather(asyncio.to_thread(func1), ...)` to minimize overall latency and free up the main event loop.
+
+## 2024-05-24 - Async Background Task Sync I/O Optimization
+**Learning:** In FastAPI, background tasks defined with `async def` run on the main thread's event loop (even if triggered after returning a response). If these background tasks contain slow or blocking synchronous DB operations, they will block the event loop and stall processing for all concurrent incoming requests.
+**Action:** When performing background tasks using `BackgroundTasks.add_task()`, ensure any synchronous I/O operations (like `google-cloud-firestore` `.get()`, `.set()`, or `.commit()`) within the async function are properly wrapped using `await asyncio.to_thread(...)`. This offloads the blocking calls to a separate threadpool, keeping the main event loop free for routing other traffic.
