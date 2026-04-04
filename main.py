@@ -10,7 +10,7 @@ from pathlib import Path
 from contextlib import asynccontextmanager
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Body
+from fastapi import FastAPI, HTTPException, Body, BackgroundTasks
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
@@ -206,7 +206,7 @@ def _merge_consecutive_roles(messages: list[dict]) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 @app.post("/api/chat", response_model=ChatResponse)
-async def chat(req: ChatRequest):
+async def chat(req: ChatRequest, background_tasks: BackgroundTasks):
     """
     Main chat workflow:
     1. Detect mode change
@@ -321,10 +321,13 @@ async def chat(req: ChatRequest):
             logger.error(f"TTS error (non-fatal): {e}")
 
     # 6. Background memory summarization (non-fatal)
-    try:
-        await maybe_summarize_old_messages()
-    except Exception as e:
-        logger.error(f"Summarization error (non-fatal): {e}", exc_info=True)
+    async def _run_summarization():
+        try:
+            await maybe_summarize_old_messages()
+        except Exception as e:
+            logger.error(f"Summarization error (non-fatal): {e}", exc_info=True)
+
+    background_tasks.add_task(_run_summarization)
 
     return ChatResponse(
         response=response_text,
