@@ -233,17 +233,18 @@ async def chat(req: ChatRequest):
     # Save user message (run sync DB call in thread to avoid blocking event loop)
     await asyncio.to_thread(save_message, "user", req.message)
 
-    # 2. Vision processing
-    vision_report = ""
-    if req.image_base64:
+    # 2. Setup concurrent processing for vision and context
+    async def fetch_vision():
+        if not req.image_base64:
+            return ""
         logger.info(f"Vision: received image ({len(req.image_base64)} chars), sending to Gemini")
-        vision_report = await analyze_screen(req.image_base64) or ""
-        if vision_report:
-            logger.info(f"Vision: analysis received ({len(vision_report)} chars)")
+        report = await analyze_screen(req.image_base64) or ""
+        if report:
+            logger.info(f"Vision: analysis received ({len(report)} chars)")
         else:
             logger.warning("Vision: Gemini returned no analysis")
+        return report
 
-    # 3. Build system prompt with all injections (graceful fallbacks)
     def fetch_golden():
         try:
             res = get_golden_responses()
@@ -270,15 +271,18 @@ async def chat(req: ChatRequest):
     def fetch_setting():
         return get_setting("system_prompt_override")
 
-    # Fetch context concurrently in threadpool to reduce response latency
-    # Run DB queries concurrently
-    golden, summaries, facts, custom_override = await asyncio.gather(
+    # Fetch vision and database context completely concurrently
+    # This hides synchronous DB latency inside the slower Vision LLM call
+    vision_report, golden, summaries, facts, custom_override, history = await asyncio.gather(
+        fetch_vision(),
         asyncio.to_thread(fetch_golden),
         asyncio.to_thread(fetch_summaries),
         asyncio.to_thread(fetch_facts),
-        asyncio.to_thread(fetch_setting)
+        asyncio.to_thread(fetch_setting),
+        asyncio.to_thread(get_recent_messages) # The user message was already saved above
     )
 
+    # 3. Build system prompt with all injections
     system_prompt = build_system_prompt(
         mode=current_mode,
         vision_context=vision_report,
@@ -288,11 +292,7 @@ async def chat(req: ChatRequest):
         custom_override=custom_override,
     )
 
-    # 4. Get conversation history and call OpenRouter/GLM-5
-    # The user message was already saved above, so get_recent_messages()
-    # will include it. No need to append again.
-    # Run sync DB call in thread to avoid blocking event loop
-    history = await asyncio.to_thread(get_recent_messages)
+    # 4. Process conversation history and call OpenRouter/GLM-5
 
     # Inject the vision report directly into the user's latest message
     # to bypass the LLM's base directive blindness
