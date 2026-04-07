@@ -233,15 +233,17 @@ async def chat(req: ChatRequest):
     # Save user message (run sync DB call in thread to avoid blocking event loop)
     await asyncio.to_thread(save_message, "user", req.message)
 
-    # 2. Vision processing
-    vision_report = ""
-    if req.image_base64:
-        logger.info(f"Vision: received image ({len(req.image_base64)} chars), sending to Gemini")
-        vision_report = await analyze_screen(req.image_base64) or ""
-        if vision_report:
-            logger.info(f"Vision: analysis received ({len(vision_report)} chars)")
-        else:
-            logger.warning("Vision: Gemini returned no analysis")
+    # 2. Vision processing setup
+    async def fetch_vision():
+        if req.image_base64:
+            logger.info(f"Vision: received image ({len(req.image_base64)} chars), sending to Gemini")
+            report = await analyze_screen(req.image_base64) or ""
+            if report:
+                logger.info(f"Vision: analysis received ({len(report)} chars)")
+            else:
+                logger.warning("Vision: Gemini returned no analysis")
+            return report
+        return ""
 
     # 3. Build system prompt with all injections (graceful fallbacks)
     def fetch_golden():
@@ -270,9 +272,10 @@ async def chat(req: ChatRequest):
     def fetch_setting():
         return get_setting("system_prompt_override")
 
-    # Fetch context concurrently in threadpool to reduce response latency
-    # Run DB queries concurrently
-    golden, summaries, facts, custom_override = await asyncio.gather(
+    # ⚡ Bolt Optimization: Hide DB latency by fetching context concurrently
+    # with the slow Vision API call (which can take 1-2s).
+    vision_report, golden, summaries, facts, custom_override = await asyncio.gather(
+        fetch_vision(),
         asyncio.to_thread(fetch_golden),
         asyncio.to_thread(fetch_summaries),
         asyncio.to_thread(fetch_facts),
