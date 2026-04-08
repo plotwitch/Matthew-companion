@@ -9,3 +9,7 @@
 ## 2024-05-24 - Async Firestore Fetch Optimization
 **Learning:** Multiple synchronous database calls to Firestore in FastAPI's async context can significantly block the event loop and degrade performance. While individual synchronous calls can be offloaded, sequential offloading still incurs additive latency.
 **Action:** When performing independent DB reads (e.g., fetching configs, summaries, and golden examples for prompt building), group them into functions and execute them concurrently using `await asyncio.gather(asyncio.to_thread(func1), ...)` to minimize overall latency and free up the main event loop.
+
+## 2026-03-26 - Prompt Building String Concatenation Overhead
+**Learning:** When building large XML prompt blocks or merging repeated string contents (like chat history), using `+=` repeated string concatenation causes quadratic O(N^2) performance overhead because Python strings are immutable and must be copied each time. In benchmark tests this doubled the execution time.
+**Action:** Always use list accumulation `parts = []` followed by `"".join(parts)` instead of repeated `+=` concatenation to efficiently build strings.
