@@ -170,14 +170,16 @@ def build_golden_block(golden_responses: list[dict]) -> str:
     if not golden_responses:
         return ""
 
-    block = "\n<golden_responses_for_imitation>\n"
-    block += "These are responses Tasha liked or edited. Match this style:\n"
+    block_parts = [
+        "\n<golden_responses_for_imitation>\n",
+        "These are responses Tasha liked or edited. Match this style:\n"
+    ]
     for resp in golden_responses:
         tag = resp.get("tag", "general")
         text = resp.get("edited_content") or resp.get("content", "")
-        block += f"[{tag}] IDEAL RESPONSE STYLE:\n{text}\n---\n"
-    block += "</golden_responses_for_imitation>\n"
-    return block
+        block_parts.append(f"[{tag}] IDEAL RESPONSE STYLE:\n{text}\n---\n")
+    block_parts.append("</golden_responses_for_imitation>\n")
+    return "".join(block_parts)
 
 
 # ---------------------------------------------------------------------------
@@ -189,22 +191,24 @@ def build_memory_block(summaries: list[dict], facts: list[dict]) -> str:
     parts = []
 
     if summaries:
-        mem = "\n<long_term_memory>\n"
-        mem += "Compressed summaries from previous conversations:\n"
+        mem_parts = [
+            "\n<long_term_memory>\n",
+            "Compressed summaries from previous conversations:\n"
+        ]
         for s in summaries:
             tag = s.get("tag", "")
             tag_str = f" [{tag}]" if tag else ""
             period = f"{s.get('period_start', '?')[:10]} to {s.get('period_end', '?')[:10]}"
-            mem += f"\n[{period}]{tag_str}: {s.get('summary', '')}\n"
-        mem += "</long_term_memory>\n"
-        parts.append(mem)
+            mem_parts.append(f"\n[{period}]{tag_str}: {s.get('summary', '')}\n")
+        mem_parts.append("</long_term_memory>\n")
+        parts.append("".join(mem_parts))
 
     if facts:
-        fb = "\n<known_facts_about_tasha>\n"
+        fb_parts = ["\n<known_facts_about_tasha>\n"]
         for f in facts:
-            fb += f"[{f.get('category', 'general')}] {f.get('fact', '')}\n"
-        fb += "</known_facts_about_tasha>\n"
-        parts.append(fb)
+            fb_parts.append(f"[{f.get('category', 'general')}] {f.get('fact', '')}\n")
+        fb_parts.append("</known_facts_about_tasha>\n")
+        parts.append("".join(fb_parts))
 
     return "\n".join(parts)
 
