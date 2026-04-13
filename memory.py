@@ -389,11 +389,13 @@ def save_setting(key: str, value: str):
 
 def clear_messages():
     """Delete all messages (keeps summaries and facts). Use with caution."""
+    # Optimization: Use list_documents() instead of stream() for bulk delete
+    # to avoid loading full document contents into memory client-side.
     batch = get_db().batch()
-    docs = get_db().collection("messages").stream()
+    docs = get_db().collection("messages").list_documents()
     count = 0
-    for doc in docs:
-        batch.delete(doc.reference)
+    for doc_ref in docs:
+        batch.delete(doc_ref)
         count += 1
         # Firestore batch limit is 500
         if count % 500 == 0:
