@@ -42,11 +42,13 @@ if __name__ == "__main__":
     db = init_db()
 
     # Clean up existing docs
-    docs = db.collection("messages").stream()
+    # ⚡ Bolt: Use .list_documents() instead of .stream() to avoid loading full
+    # document contents into memory during bulk deletions, saving bandwidth and memory.
+    docs = db.collection("messages").list_documents()
     batch = db.batch()
     d_count = 0
-    for doc in docs:
-        batch.delete(doc.reference)
+    for doc_ref in docs:
+        batch.delete(doc_ref)
         d_count += 1
         if d_count % 500 == 0:
             batch.commit()
