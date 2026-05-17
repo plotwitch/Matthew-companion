@@ -9,3 +9,7 @@
 ## 2024-05-24 - Async Firestore Fetch Optimization
 **Learning:** Multiple synchronous database calls to Firestore in FastAPI's async context can significantly block the event loop and degrade performance. While individual synchronous calls can be offloaded, sequential offloading still incurs additive latency.
 **Action:** When performing independent DB reads (e.g., fetching configs, summaries, and golden examples for prompt building), group them into functions and execute them concurrently using `await asyncio.gather(asyncio.to_thread(func1), ...)` to minimize overall latency and free up the main event loop.
+
+## 2024-05-18 - Optimized Firestore Bulk Deletion
+**Learning:** Using `.stream()` for bulk deletion in Firestore is inefficient because it downloads full document contents. While local emulator benchmarks may misleadingly show it as faster, in real-world scenarios with network latency, downloading data just to delete it creates significant overhead.
+**Action:** Use `.list_documents()` instead of `.stream()` when only document references are needed for bulk deletion. It efficiently returns lightweight `DocumentReference` objects, significantly reducing network bandwidth and client-side memory usage.
