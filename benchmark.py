@@ -42,11 +42,12 @@ if __name__ == "__main__":
     db = init_db()
 
     # Clean up existing docs
-    docs = db.collection("messages").stream()
+    # Use list_documents() instead of stream() for bulk deletes to avoid downloading full document payloads
+    docs = db.collection("messages").list_documents()
     batch = db.batch()
     d_count = 0
     for doc in docs:
-        batch.delete(doc.reference)
+        batch.delete(doc)
         d_count += 1
         if d_count % 500 == 0:
             batch.commit()

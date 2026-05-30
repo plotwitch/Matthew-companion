@@ -9,3 +9,7 @@
 ## 2024-05-24 - Async Firestore Fetch Optimization
 **Learning:** Multiple synchronous database calls to Firestore in FastAPI's async context can significantly block the event loop and degrade performance. While individual synchronous calls can be offloaded, sequential offloading still incurs additive latency.
 **Action:** When performing independent DB reads (e.g., fetching configs, summaries, and golden examples for prompt building), group them into functions and execute them concurrently using `await asyncio.gather(asyncio.to_thread(func1), ...)` to minimize overall latency and free up the main event loop.
+
+## 2024-05-30 - Firestore Emulator `.stream()` Benchmarking Caveat
+**Learning:** Benchmarking Firestore operations locally using the emulator can yield misleading results. For example, testing bulk deletions showed `.stream()` executing faster than `.list_documents()`. However, in real-world environments over the cloud network, `.stream()` is significantly slower for bulk operations because it necessitates downloading full document data payloads as `DocumentSnapshot`s. `.list_documents()` is far more efficient as it retrieves only lightweight `DocumentReference` objects.
+**Action:** When optimizing cloud database interactions, rely on architectural understanding of data egress and payload size rather than trusting local emulator benchmarks, which may not accurately simulate network bandwidth bottlenecks.
