@@ -9,3 +9,7 @@
 ## 2024-05-24 - Async Firestore Fetch Optimization
 **Learning:** Multiple synchronous database calls to Firestore in FastAPI's async context can significantly block the event loop and degrade performance. While individual synchronous calls can be offloaded, sequential offloading still incurs additive latency.
 **Action:** When performing independent DB reads (e.g., fetching configs, summaries, and golden examples for prompt building), group them into functions and execute them concurrently using `await asyncio.gather(asyncio.to_thread(func1), ...)` to minimize overall latency and free up the main event loop.
+
+## 2024-05-18 - Latency Hiding in Multimodal FastAPI Endpoints
+**Learning:** Sequential processing of database reads after an external LLM API call (like vision analysis) unnecessarily inflates overall request latency. Since `asyncio.to_thread` runs synchronous DB queries in a threadpool without blocking the main event loop, they can be safely run concurrently with asynchronous network requests.
+**Action:** When an endpoint performs both a slow asynchronous network call and multiple database reads, initialize the network call as a task (`asyncio.create_task`), then group the database reads in an `asyncio.gather` block. Finally, await the network task. This effectively hides the DB latency behind the slower network call.
